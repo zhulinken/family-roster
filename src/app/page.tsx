@@ -33,10 +33,12 @@ type RosterEntry = {
   shift_type_id: string;
   shift_date: string;
   notes: string | null;
+  stamp?: 'TL' | 'Extra' | 'Casual' | null;
   shift_types?: ShiftType;
   profiles?: Profile;
 };
 
+type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; profiles?: Profile };
 type ViewMode = 'month' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
@@ -235,6 +237,15 @@ export default function RosterCalendarPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [shiftTypes, setShiftTypes] = useState<ShiftType[]>([]);
   const [entries, setEntries] = useState<RosterEntry[]>([]);
+  const [stickyNotes, setStickyNotes] = useState<StickyNote[]>([]);
+  const [showOthersNotes, setShowOthersNotes] = useState(true);
+  const [stickyDraft, setStickyDraft] = useState('');
+  const [stickyPublic, setStickyPublic] = useState(true);
+  const [editingStickyId, setEditingStickyId] = useState<string | null>(null);
+  const [editingShift, setEditingShift] = useState<RosterEntry | null>(null);
+  const [shiftNoteDraft, setShiftNoteDraft] = useState('');
+  const [shiftStampDraft, setShiftStampDraft] = useState('');
+  const [noteError, setNoteError] = useState('');
 
   const [lang, setLang] = useState<Lang>('en');
   const t = TRANSLATIONS[lang];
@@ -360,21 +371,25 @@ export default function RosterCalendarPage() {
   }, [lang, shiftTypes, entries, dynamicDict]);
 
   const loadAll = async (initializeUsers = false) => {
-    const [{ data: pData }, { data: stData }, { data: reData }] = await Promise.all([
+    const [{ data: pData }, { data: stData }, { data: reData }, { data: stickyData }] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('shift_types').select('*').order('created_at'),
       supabase.from('roster_entries').select('*, shift_types(*), profiles(*)').order('created_at'),
+      supabase.from('date_sticky_notes').select('*, profiles(*)').order('created_at'),
     ]);
     if (pData) {
       setProfiles(pData);
       const mine = pData.find((p: Profile) => p.id === currentUserIdRef.current);
       if (mine) setMe({ ...mine, is_roster_public: mine.is_roster_public ?? true });
       if (initializeUsers) {
-        setVisibleUserIds(pData.map((p: Profile) => p.id));
+        let saved: string[] | null = null;
+        try { const raw = localStorage.getItem(`roster_visible_${currentUserIdRef.current}`); if (raw !== null) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) saved = parsed.filter((id): id is string => typeof id === 'string'); } } catch {}
+        setVisibleUserIds(saved === null ? pData.map((p: Profile) => p.id) : saved);
       }
     }
     if (stData) setShiftTypes(stData);
     if (reData) setEntries(reData);
+    if (stickyData) setStickyNotes(stickyData);
   };
 
   useEffect(() => {
@@ -415,6 +430,7 @@ export default function RosterCalendarPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'date_sticky_notes' }, scheduleRefresh)
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           setRealtimeStatus('connected');
@@ -541,6 +557,10 @@ export default function RosterCalendarPage() {
     );
   }, [profiles, me]);
 
+  const visibleStickyNotes = useMemo(() => stickyNotes.filter(n =>
+    n.user_id === me?.id || (showOthersNotes && n.is_public && visibleUserIds.includes(n.user_id))
+  ), [stickyNotes, me, showOthersNotes, visibleUserIds]);
+  const stickyDates = useMemo(() => new Set(visibleStickyNotes.map(n => n.note_date)), [visibleStickyNotes]);
   const entriesByDate = useMemo(() => {
     const map: Record<string, RosterEntry[]> = {};
     for (const entry of visibleEntries) {
@@ -550,10 +570,13 @@ export default function RosterCalendarPage() {
     return map;
   }, [visibleEntries]);
 
+  // Persist only the explicit roster filter, not the currently selected date or editing modes.
+  const updateVisibleUsers = (next: string[]) => {
+    setVisibleUserIds(next);
+    if (currentUserIdRef.current) localStorage.setItem(`roster_visible_${currentUserIdRef.current}`, JSON.stringify(next));
+  };
   const toggleUserVisibility = (userId: string) => {
-    setVisibleUserIds((prev) =>
-      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
-    );
+    updateVisibleUsers(visibleUserIds.includes(userId) ? visibleUserIds.filter(id => id !== userId) : [...visibleUserIds, userId]);
   };
 
   const resetTypeForm = () => {
@@ -629,7 +652,7 @@ export default function RosterCalendarPage() {
   const placeShiftOnDate = async (st: ShiftType, dateYMD: string) => {
     if (!canEditUserRoster(st.user_id)) return;
     if (!visibleUserIds.includes(st.user_id)) {
-      setVisibleUserIds((prev) => [...prev, st.user_id]);
+      updateVisibleUsers([...visibleUserIds, st.user_id]);
     }
     await supabase.from('roster_entries').insert({
       user_id: st.user_id,
@@ -640,10 +663,38 @@ export default function RosterCalendarPage() {
     await loadAll(false);
   };
 
+  const openShiftEditor = (entry: RosterEntry) => {
+    setEditingShift(entry); setShiftNoteDraft(entry.notes || ''); setShiftStampDraft(entry.stamp || ''); setNoteError('');
+  };
+  const saveShiftDetails = async () => {
+    if (!editingShift || !canEditUserRoster(editingShift.user_id)) return;
+    const { error } = await supabase.from('roster_entries').update({ notes: shiftNoteDraft.trim() || null, stamp: shiftStampDraft || null }).eq('id', editingShift.id);
+    if (error) { setNoteError(error.message); return; }
+    setEditingShift(null); await loadAll(false);
+  };
+  const startStickyEdit = (note?: StickyNote) => {
+    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setNoteError('');
+  };
+  const saveSticky = async () => {
+    if (!me || !stickyDraft.trim()) { setNoteError('Enter a note first.'); return; }
+    const payload = { content: stickyDraft.trim(), is_public: stickyPublic };
+    const result = editingStickyId
+      ? await supabase.from('date_sticky_notes').update(payload).eq('id', editingStickyId).eq('user_id', me.id)
+      : await supabase.from('date_sticky_notes').insert({ ...payload, note_date: selectedDate, user_id: me.id });
+    if (result.error) { setNoteError(result.error.message); return; }
+    startStickyEdit(); await loadAll(false);
+  };
+  const deleteSticky = async (id: string) => {
+    if (!me) return;
+    const { error } = await supabase.from('date_sticky_notes').delete().eq('id', id).eq('user_id', me.id);
+    if (error) { setNoteError(error.message); return; }
+    startStickyEdit(); await loadAll(false);
+  };
   const handleDayBlockClick = async (ymd: string, adjustMonth = false) => {
     if (Date.now() < suppressCalendarClickUntilRef.current) return;
     setHoveredInfo(null);
     setSelectedDate(ymd);
+    if (ymd !== selectedDate) startStickyEdit();
     // Painting a shift onto an adjacent-month day must not navigate away.
     if (adjustMonth && !activeShiftType) {
       const picked = new Date(ymd + 'T00:00:00');
@@ -800,7 +851,7 @@ export default function RosterCalendarPage() {
               👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
             </button>
             <div className="hidden sm:flex items-center gap-1 max-w-[38vw] overflow-x-auto">
-              <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
+              <button type="button" onClick={() => updateVisibleUsers(visibleProfiles.map(p => p.id))}
                 className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
                 className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
@@ -834,7 +885,7 @@ export default function RosterCalendarPage() {
         </div>
         {showMobileMenu && <div className="sm:hidden mt-2 rounded-xl border border-slate-200 bg-white p-2 flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleToggleMyRosterPrivacy}
-            className="h-10 px-3 rounded-lg bg-slate-100 text-xs font-semibold">{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
+            className={`h-10 px-3 rounded-lg border text-xs font-semibold ${me.is_roster_public ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-rose-100 border-rose-400 text-rose-900'}`}>{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
           <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
             className="h-10 rounded-lg border px-2 text-xs font-semibold"><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
           {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg bg-slate-100 px-3 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
@@ -887,6 +938,7 @@ export default function RosterCalendarPage() {
               cursorDate={cursorDate}
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
+              stickyDates={stickyDates}
               weekdaysShort={t.weekdaysShort}
               isPaintMode={!!activeShiftType}
               isDeleteMode={isDeleteMode}
@@ -905,6 +957,7 @@ export default function RosterCalendarPage() {
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               locale={t.locale}
+              stickyDates={stickyDates}
               isPaintMode={!!activeShiftType}
               isDeleteMode={isDeleteMode}
               canEditUserRoster={canEditUserRoster}
@@ -919,7 +972,7 @@ export default function RosterCalendarPage() {
           {viewMode === 'day' && (
             <div className="flex-1 overflow-y-auto space-y-2 p-2">
               <h3 className="font-semibold text-xs sm:text-sm text-slate-600">
-                {t.scheduleFor}{' '}
+                {stickyDates.has(selectedDate) ? '📝 ' : ''}{t.scheduleFor}{' '}
                 {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
                   weekday: 'long',
                   day: 'numeric',
@@ -938,7 +991,7 @@ export default function RosterCalendarPage() {
                     <div>
                       <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
                       <p className="font-bold text-sm">
-                        {tr(entry.shift_types?.short_code)} — {tr(entry.shift_types?.name)}
+                        {tr(entry.shift_types?.short_code)} — {tr(entry.shift_types?.name)} {entry.stamp ? `[${entry.stamp}]` : ''}
                       </p>
                       <p className="text-xs opacity-90">
                         {entry.shift_types?.start_time
@@ -949,6 +1002,7 @@ export default function RosterCalendarPage() {
                         <p className="text-xs mt-1 bg-black/20 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
                       )}
                     </div>
+                    {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="ml-2 rounded-lg bg-white/25 px-2 py-1 text-xs">✎ Notes / stamp</button>}
                     {canEditUserRoster(entry.user_id) && (
                       <button
                         onClick={() => handleRemoveEntry(entry.id)}
@@ -1014,6 +1068,22 @@ export default function RosterCalendarPage() {
             </div>
           </section>
         )}
+      {editingShift && (
+        <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-3" onClick={() => setEditingShift(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Edit shift details" className="w-full max-w-sm bg-white rounded-2xl p-4 space-y-3" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold">✎ Shift notes and stamp</h2>
+            <p className="text-sm">{editingShift.profiles?.avatar_icon || '👤'} {editingShift.profiles?.display_name} · {editingShift.shift_date} · {editingShift.shift_types?.short_code}</p>
+            <label className="block text-sm">Stamp
+              <select value={shiftStampDraft} onChange={e => setShiftStampDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1"><option value="">None</option><option value="TL">TL</option><option value="Extra">Extra</option><option value="Casual">Casual</option></select>
+            </label>
+            <label className="block text-sm">Shift note
+              <textarea value={shiftNoteDraft} maxLength={2000} onChange={e => setShiftNoteDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1" rows={4} placeholder="Optional note..." />
+            </label>
+            {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
+            <div className="flex gap-2"><button type="button" className="flex-1 rounded-lg border p-2" onClick={() => setEditingShift(null)}>Cancel</button><button type="button" className="flex-1 rounded-lg bg-blue-600 text-white p-2" onClick={saveShiftDetails}>Save</button></div>
+          </div>
+        </div>
+      )}
       {showProfileEditor && (
         <div className="fixed inset-0 z-[70] bg-slate-900/50 flex items-center justify-center p-3" onClick={() => setShowProfileEditor(false)}>
           <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-2xl p-5 shadow-xl space-y-4">
@@ -1062,8 +1132,8 @@ export default function RosterCalendarPage() {
               })}
             </div>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))} className="flex-1 min-h-10 bg-slate-100 rounded-xl font-bold text-xs">👁 {t.showAllBtn}</button>
-              <button type="button" onClick={() => setVisibleUserIds([])} className="flex-1 min-h-10 bg-slate-100 rounded-xl font-bold text-xs">🙈 {t.privacyHiddenLabel}</button>
+              <button type="button" onClick={() => updateVisibleUsers(visibleProfiles.map(p => p.id))} className="flex-1 min-h-10 bg-slate-100 rounded-xl font-bold text-xs">👁 {t.showAllBtn}</button>
+              <button type="button" onClick={() => updateVisibleUsers([])} className="flex-1 min-h-10 bg-slate-100 rounded-xl font-bold text-xs">🙈 {t.privacyHiddenLabel}</button>
               <button type="button" onClick={() => setShowPeopleFilter(false)} className="flex-1 min-h-10 bg-blue-600 text-white rounded-xl font-bold text-xs">✓ {t.closeBtn}</button>
             </div>
           </div>
@@ -1168,6 +1238,22 @@ export default function RosterCalendarPage() {
               ))}
             </div>
 
+            <section className="border-t pt-3 space-y-2">
+              <div className="flex justify-between items-center gap-2"><h3 className="text-sm font-bold">📝 Date sticky notes</h3>
+                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={showOthersNotes} onChange={e => setShowOthersNotes(e.target.checked)} /> Show others</label></div>
+              {visibleStickyNotes.filter(n => n.note_date === selectedDate).map(n => (
+                <div key={n.id} className="rounded-xl bg-amber-50 border border-amber-200 p-2 text-xs">
+                  <div className="flex justify-between gap-2"><span className="font-semibold">{n.profiles?.avatar_icon || '👤'} {n.profiles?.display_name || 'User'} · {n.is_public ? '👁 Shared' : '🔒 Private'}</span>
+                  {n.user_id === me.id && <span className="flex gap-2"><button type="button" onClick={() => startStickyEdit(n)}>✎ Edit</button><button type="button" onClick={() => deleteSticky(n.id)}>🗑 Delete</button></span>}</div>
+                  <p className="whitespace-pre-wrap break-words mt-1">{n.content}</p>
+                </div>
+              ))}
+              <textarea maxLength={2000} value={stickyDraft} onChange={e => setStickyDraft(e.target.value)} placeholder="Write a sticky note for this date..." className="w-full rounded-lg border p-2 text-sm" rows={2} />
+              <div className="flex flex-wrap gap-2 items-center"><label className="text-xs"><input type="checkbox" checked={stickyPublic} onChange={e => setStickyPublic(e.target.checked)} /> Visible to others</label>
+                <button type="button" onClick={saveSticky} className="bg-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">{editingStickyId ? 'Update note' : '+ Add note'}</button>
+                {editingStickyId && <button type="button" onClick={() => startStickyEdit()} className="text-xs underline">Cancel edit</button>}</div>
+              {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
+            </section>
             {canCreateShiftTypes && assignableShiftTypes.length > 0 && (
               <div className="pt-2 border-t space-y-2">
                 <input
@@ -1382,7 +1468,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
     shifts: entries.filter((entry) => entry.user_id === userId),
   }));
   // Keep all shifts full-width for readable codes, but group by owner.
-  // A thicker boundary and owner-coloured marker distinguish each group.
+  // Owner icons distinguish shifts; the shift-type colour remains unchanged.
   return (
     <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       {groups.map((group, groupIndex) => (
@@ -1399,9 +1485,10 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 onMouseMove={ev => onHoverShift(ev, entry)}
                 onMouseLeave={onLeaveShift}
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
-                style={{ backgroundColor: entry.shift_types?.color || '#3b82f6', borderLeft: `4px solid ${entry.profiles?.color || '#334155'}` }}
+                style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                 className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
-                {shiftIndex === 0 && <span aria-hidden="true" className="absolute left-1 top-0.5 text-[8px] sm:text-[9px] leading-none font-bold bg-black/25 rounded px-0.5 max-w-[30%] truncate">{ownerName}</span>}
+                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-10 text-[11px] sm:text-sm leading-none bg-white/90 rounded-bl px-0.5">{entry.profiles?.avatar_icon || '👤'}</span>
+                {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
                 <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
                   {tr(entry.shift_types?.short_code)}
                 </span>
@@ -1418,6 +1505,7 @@ function MonthGrid({
   cursorDate,
   selectedDate,
   entriesByDate,
+  stickyDates,
   weekdaysShort,
   isPaintMode,
   isDeleteMode,
@@ -1431,6 +1519,7 @@ function MonthGrid({
   cursorDate: Date;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
+  stickyDates: Set<string>;
   weekdaysShort: string[];
   isPaintMode: boolean;
   isDeleteMode: boolean;
@@ -1517,6 +1606,7 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
 
+              {stickyDates.has(cell.ymd) && <span aria-label="Date has sticky notes" title="Sticky notes" className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
               {hasShifts && (
                 <DayShiftBands
                   entries={dayEntries}
@@ -1542,6 +1632,7 @@ function WeekGrid({
   selectedDate,
   entriesByDate,
   locale,
+  stickyDates,
   isPaintMode,
   isDeleteMode,
   canEditUserRoster,
@@ -1555,6 +1646,7 @@ function WeekGrid({
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
+  stickyDates: Set<string>;
   isPaintMode: boolean;
   isDeleteMode: boolean;
   canEditUserRoster: (ownerId: string) => boolean;
@@ -1599,7 +1691,7 @@ function WeekGrid({
             }`}
           >
             <div className="text-xs font-bold px-2 py-1 border-b bg-slate-50 text-slate-700 shrink-0">
-              {d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })}
+              {d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })} {stickyDates.has(ymd) ? '📝' : ''}
             </div>
             {hasShifts && (
               <DayShiftBands
