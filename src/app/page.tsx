@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -273,6 +273,9 @@ export default function RosterCalendarPage() {
 
   const [entryNotes, setEntryNotes] = useState('');
   const router = useRouter();
+  const currentUserIdRef = useRef<string | null>(null);
+  const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
 
   useEffect(() => {
     const savedLang = localStorage.getItem('roster_lang') as Lang | null;
@@ -350,6 +353,8 @@ export default function RosterCalendarPage() {
     ]);
     if (pData) {
       setProfiles(pData);
+      const mine = pData.find((p: Profile) => p.id === currentUserIdRef.current);
+      if (mine) setMe({ ...mine, is_roster_public: mine.is_roster_public ?? true });
       if (initializeUsers) {
         setVisibleUserIds(pData.map((p: Profile) => p.id));
       }
@@ -362,6 +367,7 @@ export default function RosterCalendarPage() {
     const init = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return router.push('/login');
+      currentUserIdRef.current = session.user.id;
 
       const { data: myProfile } = await supabase
         .from('profiles')
@@ -382,15 +388,43 @@ export default function RosterCalendarPage() {
 
     init();
 
+    // Database changes push events over a WebSocket. Batch bursts into one refresh.
+    const scheduleRefresh = () => {
+      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+      reloadTimerRef.current = setTimeout(() => {
+        reloadTimerRef.current = null;
+        void loadAll(false);
+      }, 180);
+    };
     const channel = supabase
       .channel('roster-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => loadAll(false))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, () => loadAll(false))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, () => loadAll(false))
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, scheduleRefresh)
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          setRealtimeStatus('connected');
+          scheduleRefresh(); // Catch changes made during connection.
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setRealtimeStatus('disconnected');
+        } else {
+          setRealtimeStatus('connecting');
+        }
+      });
 
+    // Reconcile after the browser or installed PWA returns from background.
+    const refreshOnReturn = () => {
+      if (document.visibilityState === 'visible') scheduleRefresh();
+    };
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    window.addEventListener('focus', scheduleRefresh);
+    window.addEventListener('online', scheduleRefresh);
     return () => {
-      supabase.removeChannel(channel);
+      if (reloadTimerRef.current) clearTimeout(reloadTimerRef.current);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+      window.removeEventListener('focus', scheduleRefresh);
+      window.removeEventListener('online', scheduleRefresh);
+      void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -406,10 +440,12 @@ export default function RosterCalendarPage() {
     if (!me) return;
     const nextValue = !(me.is_roster_public ?? true);
     setMe({ ...me, is_roster_public: nextValue });
-    await supabase
-      .from('profiles')
-      .update({ is_roster_public: nextValue })
-      .eq('id', me.id);
+    const { error } = await supabase.rpc('set_my_roster_visibility', { p_visible: nextValue });
+    if (error) {
+      setMe(me); // Restore the previous state if the update failed.
+      alert(`Could not update roster visibility: ${error.message}`);
+      return;
+    }
     await loadAll(false);
   };
 
@@ -613,7 +649,7 @@ export default function RosterCalendarPage() {
             <div className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">📅</div>
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name}</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
             </div>
           </div>
           <div className="hidden sm:flex items-center justify-end gap-1.5 sm:gap-3">
