@@ -696,8 +696,8 @@ export default function RosterCalendarPage() {
         element.getAnimations().forEach(animation => animation.cancel());
         element.animate(
           [
-            { transform: `perspective(1000px) rotateY(${dir > 0 ? 42 : -42}deg) scale(0.94)`, opacity: 0.35, filter: 'brightness(0.88)', transformOrigin: dir > 0 ? 'left center' : 'right center' },
-            { transform: 'perspective(1000px) rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)', transformOrigin: dir > 0 ? 'left center' : 'right center' },
+            { transform: `perspective(1000px) rotateY(${dir > 0 ? -42 : 42}deg) scale(0.94)`, opacity: 0.35, filter: 'brightness(0.88)', transformOrigin: dir > 0 ? 'right center' : 'left center' },
+            { transform: 'perspective(1000px) rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)', transformOrigin: dir > 0 ? 'right center' : 'left center' },
           ],
           { duration: 480, easing: 'cubic-bezier(0.18, 0.8, 0.2, 1)' },
         );
@@ -768,6 +768,28 @@ export default function RosterCalendarPage() {
       </header>
       <main className="flex-1 flex flex-col min-h-0 max-w-none w-full mx-auto px-0.5 sm:px-3 py-1 gap-1">
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-3 shrink-0 flex flex-col gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button type="button" onClick={() => setShowPeopleFilter(true)}
+              aria-label="Choose whose roster is visible"
+              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
+              👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
+            </button>
+            <div className="hidden sm:flex flex-wrap items-center gap-1.5 flex-1">
+              <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
+                className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
+              {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
+                className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
+                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.display_name}
+                <span className={`inline-block ml-1 h-2 w-2 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                  title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
+              </button>)}
+            </div>
+            {canCreateShiftTypes && <>
+              <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
+                className="h-10 px-2 sm:px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
+
+            </>}
+          </div>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">‹</button>
@@ -792,28 +814,6 @@ export default function RosterCalendarPage() {
               className="sm:hidden h-10 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold">
               {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
             </select>
-          </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <button type="button" onClick={() => setShowPeopleFilter(true)}
-              aria-label="Choose whose roster is visible"
-              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
-              👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
-            </button>
-            <div className="hidden sm:flex flex-wrap items-center gap-1.5 flex-1">
-              <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
-                className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
-              {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
-                className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
-                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.display_name}
-                <span className={`inline-block ml-1 h-2 w-2 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
-                  title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
-              </button>)}
-            </div>
-            {canCreateShiftTypes && <>
-              <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                className="h-10 px-2 sm:px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
-
-            </>}
           </div>
         </section>
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
@@ -1420,8 +1420,8 @@ function MonthGrid({
                   ? 'border-black/15'
                   : cell.isCurrentMonth
                   ? 'border-slate-200 bg-white hover:bg-slate-50'
-                  : 'border-slate-100 bg-slate-100/90 hover:bg-slate-200/70'
-              } ${hasShifts && !cell.isCurrentMonth ? 'opacity-75' : ''}`}
+                  : 'border-slate-300 bg-slate-300 hover:bg-slate-400'
+              } ${hasShifts && !cell.isCurrentMonth ? 'opacity-55 grayscale-[0.15]' : ''}`}
             >
               {/* Date Number Badge Overlaid in Top-Left Corner */}
               <span
