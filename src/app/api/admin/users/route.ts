@@ -6,7 +6,6 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-// Admin client using sb_secret_ key (bypasses RLS for user creation/deletion)
 const supabaseAdmin = createClient(supabaseUrl, secretKey, {
   auth: {
     autoRefreshToken: false,
@@ -14,33 +13,44 @@ const supabaseAdmin = createClient(supabaseUrl, secretKey, {
   },
 });
 
-async function verifyUserManager(req: NextRequest) {
+async function verifyUserManager(req: NextRequest): Promise<{ user: any; reason?: string }> {
   const token = req.headers.get('Authorization')?.replace('Bearer ', '');
-  if (!token) return null;
+  if (!token) return { user: null, reason: 'Missing Authorization token from browser' };
 
-  // Verify the logged-in user's JWT using the publishable key client
+  if (!secretKey) return { user: null, reason: 'SUPABASE_SERVICE_ROLE_KEY is missing in Vercel' };
+
   const supabaseAuthCheck = createClient(supabaseUrl, publishableKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const { data: { user }, error } = await supabaseAuthCheck.auth.getUser();
-  if (error || !user) return null;
+  const { data: { user }, error: authErr } = await supabaseAuthCheck.auth.getUser();
+  if (authErr || !user) {
+    return { user: null, reason: `Auth check failed: ${authErr?.message || 'No user'}` };
+  }
 
-  // Check admin privilege using the secret key admin client
-  const { data: profile } = await supabaseAdmin
+  // Query profile using the user's own authenticated client (respects RLS SELECT policy)
+  const { data: profile, error: profErr } = await supabaseAuthCheck
     .from('profiles')
     .select('can_manage_users')
     .eq('id', user.id)
     .single();
 
-  return profile?.can_manage_users ? user : null;
+  if (profErr || !profile) {
+    return { user: null, reason: `Profile check failed: ${profErr?.message || 'No profile row'}` };
+  }
+
+  if (!profile.can_manage_users) {
+    return { user: null, reason: 'can_manage_users is false for this user' };
+  }
+
+  return { user };
 }
 
-// CREATE USER
 export async function POST(req: NextRequest) {
-  if (!(await verifyUserManager(req))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  const { user, reason } = await verifyUserManager(req);
+  if (!user) {
+    return NextResponse.json({ error: `Unauthorized (${reason})` }, { status: 403 });
   }
 
   const {
@@ -60,7 +70,9 @@ export async function POST(req: NextRequest) {
     email_confirm: true,
   });
 
-  if (authError) return NextResponse.json({ error: authError.message }, { status: 400 });
+  if (authError) {
+    return NextResponse.json({ error: `CreateAuth failed: ${authError.message}` }, { status: 400 });
+  }
 
   const { error: profileError } = await supabaseAdmin.from('profiles').insert({
     id: authData.user.id,
@@ -73,16 +85,17 @@ export async function POST(req: NextRequest) {
     color: color || '#3b82f6',
   });
 
-  if (profileError) return NextResponse.json({ error: profileError.message }, { status: 400 });
+  if (profileError) {
+    return NextResponse.json({ error: `InsertProfile failed: ${profileError.message}` }, { status: 400 });
+  }
 
   return NextResponse.json({ success: true });
 }
 
-// UPDATE USER & PRIVILEGES
 export async function PATCH(req: NextRequest) {
-  const adminUser = await verifyUserManager(req);
-  if (!adminUser) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  const { user, reason } = await verifyUserManager(req);
+  if (!user) {
+    return NextResponse.json({ error: `Unauthorized (${reason})` }, { status: 403 });
   }
 
   const {
@@ -120,15 +133,14 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json({ success: true });
 }
 
-// DELETE USER
 export async function DELETE(req: NextRequest) {
-  const adminUser = await verifyUserManager(req);
-  if (!adminUser) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+  const { user, reason } = await verifyUserManager(req);
+  if (!user) {
+    return NextResponse.json({ error: `Unauthorized (${reason})` }, { status: 403 });
   }
 
   const { id } = await req.json();
-  if (id === adminUser.id) {
+  if (id === user.id) {
     return NextResponse.json({ error: 'You cannot delete your own account' }, { status: 400 });
   }
 
