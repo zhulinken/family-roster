@@ -1025,8 +1025,8 @@ export default function RosterCalendarPage() {
               <input type="color" value={profileColor} onChange={e => setProfileColor(e.target.value)} className="h-10 w-14" />
             </label>
             <fieldset><legend className="text-sm font-medium mb-2">My icon</legend>
-              <div className="flex flex-wrap gap-2">{['👤','👨','👩','👵','👴','👵💍','👴💍','😊','😎','🦊','🐱','🐼','🐨','🦋','🌻','⭐','🌈','❤️','🚀','☕','🎨','🏥'].map(icon => (
-                <button type="button" key={icon} aria-label={`Choose ${({'👨':'Male','👩':'Female','👵':'Grandma','👴':'Grandpa','👵💍':'Grandma-in-law','👴💍':'Grandpa-in-law'} as Record<string,string>)[icon] || icon}`} aria-pressed={profileIcon === icon} onClick={() => setProfileIcon(icon)} className={`h-11 w-11 rounded-xl text-2xl border ${profileIcon === icon ? 'border-blue-600 ring-2 ring-blue-200 bg-blue-50' : 'border-slate-200'}`}>{icon}</button>
+              <div className="flex flex-wrap gap-2">{['👤','👨🏽‍💼','👩🏻‍🎨','👵🏼🌸','👴🏽🎩','👵🏼💐','👴🏽🎖️','👶🏻🍼','🧒🏽🎈','👦🏼⚽','👧🏽🎀','😊','😎','🦊','🐱','🐼','🐨','🦋','🌻','⭐','🌈','❤️','🚀','☕','🎨','🏥'].map(icon => (
+                <button type="button" key={icon} aria-label={`Choose ${({'👨🏽‍💼':'Male','👩🏻‍🎨':'Female','👵🏼🌸':'Grandma','👴🏽🎩':'Grandpa','👵🏼💐':'Grandma-in-law','👴🏽🎖️':'Grandpa-in-law','👶🏻🍼':'Baby','🧒🏽🎈':'Child','👦🏼⚽':'Boy','👧🏽🎀':'Girl'} as Record<string,string>)[icon] || icon}`} aria-pressed={profileIcon === icon} onClick={() => setProfileIcon(icon)} className={`h-11 w-11 rounded-xl text-2xl border ${profileIcon === icon ? 'border-blue-600 ring-2 ring-blue-200 bg-blue-50' : 'border-slate-200'}`}>{icon}</button>
               ))}</div>
             </fieldset>
             <div className="border-t pt-3 space-y-2"><p className="font-semibold text-sm">Change password (optional)</p>
