@@ -1197,6 +1197,68 @@ export default function RosterCalendarPage() {
 
 /* ---------------- HORIZONTALLY DIVIDED MULTI-SHIFT BLOCKS + HOVER DETAILS ---------------- */
 
+// Different users are separated by diagonal boundaries. Multiple shifts
+// belonging to the same user are stacked horizontally within that region.
+function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
+  onDeleteEntry, onHoverShift, onLeaveShift, compact = false,
+}: {
+  entries: RosterEntry[];
+  isDeleteMode: boolean;
+  canEditUserRoster: (ownerId: string) => boolean;
+  tr: (text: string | null | undefined) => string;
+  onDeleteEntry: (e: React.MouseEvent, entry: RosterEntry) => void;
+  onHoverShift: (e: React.MouseEvent, entry: RosterEntry) => void;
+  onLeaveShift: () => void;
+  compact?: boolean;
+}) {
+  const groups = Array.from(new Set(entries.map((entry) => entry.user_id))).map((userId) => ({
+    userId,
+    shifts: entries.filter((entry) => entry.user_id === userId),
+  }));
+  const count = groups.length;
+  const boundary = (index: number, atBottom: boolean) => {
+    if (index === 0) return 0;
+    if (index === count) return 100;
+    // Tilt each internal boundary; keep widths usable for several users.
+    const tilt = Math.min(10, 22 / count);
+    return (index * 100) / count + (atBottom ? -tilt : tilt);
+  };
+  return (
+    <div className="relative flex-1 min-h-0 w-full overflow-hidden">
+      {groups.map((group, index) => {
+        const leftTop = boundary(index, false);
+        const rightTop = boundary(index + 1, false);
+        const leftBottom = boundary(index, true);
+        const rightBottom = boundary(index + 1, true);
+        const clipPath = `polygon(${leftTop}% 0%, ${rightTop}% 0%, ${rightBottom}% 100%, ${leftBottom}% 100%)`;
+        return (
+          <div key={group.userId} className="absolute inset-0 flex flex-col divide-y divide-white/70"
+            style={{ clipPath }}>
+            {group.shifts.map((entry) => {
+              const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
+              return (
+                <div key={entry.id}
+                  onClick={(ev) => onDeleteEntry(ev, entry)}
+                  onMouseEnter={(ev) => onHoverShift(ev, entry)}
+                  onMouseMove={(ev) => onHoverShift(ev, entry)}
+                  onMouseLeave={onLeaveShift}
+                  title={`${entry.profiles?.display_name || ''}: ${entry.shift_types?.short_code || ''}`}
+                  style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
+                  className={`relative flex-1 min-h-0 flex items-center justify-center text-white font-extrabold text-center break-all leading-none ${compact ? 'text-[10px] sm:text-xs pt-3 sm:pt-0' : 'text-xs p-1'} ${deletable ? 'cursor-pointer ring-1 ring-inset ring-white/80' : 'hover:brightness-110'}`}>
+                  <span className="absolute drop-shadow-sm px-0.5 max-w-[28%] truncate"
+                    style={{ left: `${(leftTop + rightTop + leftBottom + rightBottom) / 4}%`, top: '50%', transform: 'translate(-50%, -50%)' }}>
+                    {deletable ? '× ' : ''}{tr(entry.shift_types?.short_code)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function MonthGrid({
   cursorDate,
   selectedDate,
@@ -1300,32 +1362,17 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
 
-              {/* Horizontally Divided Full-Bleed Shift Bands (Top to Bottom) */}
               {hasShifts && (
-                <div className="flex-1 flex flex-col w-full h-full divide-y divide-white/35">
-                  {dayEntries.map((e) => {
-                    const deletable = isDeleteMode && canEditUserRoster(e.user_id);
-                    return (
-                      <div
-                        key={e.id}
-                        onClick={(ev) => onDeleteEntry(ev, e)}
-                        onMouseEnter={(ev) => onHoverShift(ev, e)}
-                        onMouseMove={(ev) => onHoverShift(ev, e)}
-                        onMouseLeave={onLeaveShift}
-                        style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
-                        className={`flex-1 flex items-center justify-center px-0.5 pt-3 sm:pt-0 text-white font-extrabold text-[10px] sm:text-xs leading-none text-center break-all transition ${
-                          deletable
-                            ? 'ring-2 ring-inset ring-white bg-red-600 hover:bg-red-700 cursor-pointer animate-pulse'
-                            : 'hover:brightness-110'
-                        }`}
-                      >
-                        <span className="drop-shadow-sm">
-                          {deletable ? `× ${tr(e.shift_types?.short_code)}` : tr(e.shift_types?.short_code)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <DayShiftBands
+                  entries={dayEntries}
+                  isDeleteMode={isDeleteMode}
+                  canEditUserRoster={canEditUserRoster}
+                  tr={tr}
+                  onDeleteEntry={onDeleteEntry}
+                  onHoverShift={onHoverShift}
+                  onLeaveShift={onLeaveShift}
+                  compact
+                />
               )}
             </div>
           );
@@ -1400,26 +1447,15 @@ function WeekGrid({
               {d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })}
             </div>
             {hasShifts && (
-              <div className="flex-1 flex flex-col divide-y divide-white/35">
-                {dayEntries.map((e) => {
-                  const deletable = isDeleteMode && canEditUserRoster(e.user_id);
-                  return (
-                    <div
-                      key={e.id}
-                      onClick={(ev) => onDeleteEntry(ev, e)}
-                      onMouseEnter={(ev) => onHoverShift(ev, e)}
-                      onMouseMove={(ev) => onHoverShift(ev, e)}
-                      onMouseLeave={onLeaveShift}
-                      style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
-                      className={`flex-1 p-1.5 flex items-center justify-center text-white text-xs font-extrabold text-center ${
-                        deletable ? 'ring-2 ring-inset ring-white bg-red-600 cursor-pointer' : 'hover:brightness-110'
-                      }`}
-                    >
-                      {deletable ? `× ${tr(e.shift_types?.short_code)}` : tr(e.shift_types?.short_code)}
-                    </div>
-                  );
-                })}
-              </div>
+              <DayShiftBands
+                entries={dayEntries}
+                isDeleteMode={isDeleteMode}
+                canEditUserRoster={canEditUserRoster}
+                tr={tr}
+                onDeleteEntry={onDeleteEntry}
+                onHoverShift={onHoverShift}
+                onLeaveShift={onLeaveShift}
+              />
             )}
           </div>
         );
