@@ -540,6 +540,7 @@ export default function RosterCalendarPage() {
   };
 
   const handleDayBlockClick = async (ymd: string, adjustMonth = false) => {
+    setHoveredInfo(null);
     setSelectedDate(ymd);
     if (adjustMonth) {
       const picked = new Date(ymd + 'T00:00:00');
@@ -572,11 +573,10 @@ export default function RosterCalendarPage() {
   };
 
   const handleHoverShift = (e: React.MouseEvent, entry: RosterEntry) => {
-    setHoveredInfo({
-      entry,
-      x: e.clientX,
-      y: e.clientY,
-    });
+    // Touch devices emulate mouse events after tapping. Never open a hover tooltip there.
+    if (typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) return;
+    if (showDayModal) return;
+    setHoveredInfo({ entry, x: e.clientX, y: e.clientY });
   };
 
   const stepDate = (dir: -1 | 1) => {
@@ -900,12 +900,45 @@ export default function RosterCalendarPage() {
             </div>
           )}
         </div>
+        {viewMode === 'month' && (
+          <section className="sm:hidden flex-1 min-h-0 bg-white border rounded-xl p-2 flex flex-col gap-2 overflow-y-auto" aria-label="Mobile roster controls">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] text-slate-500 font-semibold">{t.selectedDateLabel}</p>
+                <p className="text-sm font-bold text-slate-800">{new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+              </div>
+              <button type="button" onClick={() => { setHoveredInfo(null); setShowDayModal(true); }}
+                className="min-h-11 px-4 rounded-xl bg-blue-600 text-white text-sm font-bold shrink-0">
+                {t.selectedDateLabel} ({selectedDayEntries.length})
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); setHoveredInfo(null); }}
+                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.todayBtn}</button>
+              <button type="button" onClick={() => { setViewMode('week'); setHoveredInfo(null); }}
+                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.views.week}</button>
+              <button type="button" onClick={() => { setViewMode('day'); setHoveredInfo(null); }}
+                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.views.day}</button>
+              <button type="button" onClick={() => { setViewMode('year'); setHoveredInfo(null); }}
+                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.views.year}</button>
+            </div>
+            {canCreateShiftTypes && (
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
+                  className="min-h-11 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-sm font-semibold">{t.shiftTypesBtn}</button>
+                <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if (next) setActiveShiftTypeId(null); setHoveredInfo(null); }}
+                  className={`min-h-11 rounded-xl text-sm font-semibold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                  {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
       </main>
-
       {/* Floating Mouse Hover Tooltip (Shows Full Shift Details on Hover) */}
-      {hoveredInfo && (
+      {hoveredInfo && !showDayModal && (
         <div
-          className="fixed z-50 pointer-events-none bg-slate-900/95 text-white text-xs rounded-xl px-3 py-2 shadow-xl border border-white/15 max-w-[230px]"
+          className="hidden sm:block fixed z-50 pointer-events-none bg-slate-900/95 text-white text-xs rounded-xl px-3 py-2 shadow-xl border border-white/15 max-w-[230px]"
           style={{
             left: `${Math.min(hoveredInfo.x + 12, typeof window !== 'undefined' ? window.innerWidth - 240 : 600)}px`,
             top: `${Math.min(hoveredInfo.y + 12, typeof window !== 'undefined' ? window.innerHeight - 130 : 400)}px`,
