@@ -1,0 +1,753 @@
+'use client';
+
+import { useEffect, useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+
+type Profile = {
+  id: string;
+  username: string;
+  display_name: string;
+  can_manage_own_shifts: boolean;
+  can_manage_all_shifts: boolean;
+  can_manage_users: boolean;
+  color: string;
+};
+
+type ShiftType = {
+  id: string;
+  user_id: string;
+  name: string;
+  short_code: string;
+  start_time: string | null;
+  end_time: string | null;
+  color: string;
+};
+
+type RosterEntry = {
+  id: string;
+  user_id: string;
+  shift_type_id: string;
+  shift_date: string;
+  notes: string | null;
+  shift_types?: ShiftType;
+  profiles?: Profile;
+};
+
+type ViewMode = 'month' | 'week' | 'day' | 'year';
+
+const toYMD = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const formatTime = (t: string | null) => (t ? t.slice(0, 5) : 'All Day');
+
+export default function RosterCalendarPage() {
+  const [me, setMe] = useState<Profile | null>(null);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [shiftTypes, setShiftTypes] = useState<ShiftType[]>([]);
+  const [entries, setEntries] = useState<RosterEntry[]>([]);
+
+  const [viewMode, setViewMode] = useState<ViewMode>('month');
+  const [cursorDate, setCursorDate] = useState<Date>(new Date());
+  const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
+  const [filterUserId, setFilterUserId] = useState<string>('ALL');
+
+  const [showTypeManager, setShowTypeManager] = useState(false);
+  const [targetOwnerId, setTargetOwnerId] = useState('');
+  const [typeName, setTypeName] = useState('');
+  const [shortCode, setShortCode] = useState('');
+  const [startTime, setStartTime] = useState('07:00');
+  const [endTime, setEndTime] = useState('15:00');
+  const [isAllDay, setIsAllDay] = useState(false);
+  const [typeColor, setTypeColor] = useState('#10b981');
+
+  const [entryNotes, setEntryNotes] = useState('');
+  const router = useRouter();
+
+  const loadAll = async () => {
+    const [{ data: pData }, { data: stData }, { data: reData }] = await Promise.all([
+      supabase.from('profiles').select('*').order('created_at'),
+      supabase.from('shift_types').select('*').order('created_at'),
+      supabase.from('roster_entries').select('*, shift_types(*), profiles(*)'),
+    ]);
+    if (pData) setProfiles(pData);
+    if (stData) setShiftTypes(stData);
+    if (reData) setEntries(reData);
+  };
+
+  useEffect(() => {
+    const init = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return router.push('/login');
+
+      const { data: myProfile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .single();
+
+      if (!myProfile) return router.push('/login');
+      setMe(myProfile);
+      setTargetOwnerId(myProfile.id);
+      await loadAll();
+    };
+
+    init();
+
+    const channel = supabase
+      .channel('roster-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, loadAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, loadAll)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const canCreateShiftTypes = me ? me.can_manage_own_shifts || me.can_manage_all_shifts : false;
+
+  const canEditUserRoster = (ownerId: string) => {
+    if (!me) return false;
+    if (me.can_manage_all_shifts) return true;
+    return me.can_manage_own_shifts && me.id === ownerId;
+  };
+
+  const assignableShiftTypes = useMemo(() => {
+    if (!me) return [];
+    if (me.can_manage_all_shifts) return shiftTypes;
+    if (me.can_manage_own_shifts) return shiftTypes.filter((st) => st.user_id === me.id);
+    return [];
+  }, [me, shiftTypes]);
+
+  const visibleEntries = useMemo(() => {
+    if (filterUserId === 'ALL') return entries;
+    return entries.filter((e) => e.user_id === filterUserId);
+  }, [entries, filterUserId]);
+
+  const entriesByDate = useMemo(() => {
+    const map: Record<string, RosterEntry[]> = {};
+    for (const entry of visibleEntries) {
+      if (!map[entry.shift_date]) map[entry.shift_date] = [];
+      map[entry.shift_date].push(entry);
+    }
+    return map;
+  }, [visibleEntries]);
+
+  const handleCreateShiftType = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!me || !canCreateShiftTypes) return;
+
+    const ownerId = me.can_manage_all_shifts ? targetOwnerId : me.id;
+    await supabase.from('shift_types').insert({
+      user_id: ownerId,
+      name: typeName.trim(),
+      short_code: shortCode.trim().toUpperCase() || typeName.trim().slice(0, 3).toUpperCase(),
+      start_time: isAllDay ? null : startTime,
+      end_time: isAllDay ? null : endTime,
+      color: typeColor,
+    });
+
+    setTypeName('');
+    setShortCode('');
+  };
+
+  const handleDeleteShiftType = async (id: string) => {
+    if (!confirm('Delete this shift type? Any calendar days using it will also be removed.')) return;
+    await supabase.from('shift_types').delete().eq('id', id);
+  };
+
+  const handleAttachShift = async (st: ShiftType) => {
+    if (!canEditUserRoster(st.user_id)) return;
+    await supabase.from('roster_entries').insert({
+      user_id: st.user_id,
+      shift_type_id: st.id,
+      shift_date: selectedDate,
+      notes: entryNotes.trim() || null,
+    });
+    setEntryNotes('');
+  };
+
+  const handleRemoveEntry = async (entryId: string) => {
+    await supabase.from('roster_entries').delete().eq('id', entryId);
+  };
+
+  const stepDate = (dir: -1 | 1) => {
+    const d = new Date(cursorDate);
+    if (viewMode === 'month') d.setMonth(d.getMonth() + dir);
+    if (viewMode === 'week') d.setDate(d.getDate() + dir * 7);
+    if (viewMode === 'day') {
+      d.setDate(d.getDate() + dir);
+      setSelectedDate(toYMD(d));
+    }
+    if (viewMode === 'year') d.setFullYear(d.getFullYear() + dir);
+    setCursorDate(d);
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push('/login');
+  };
+
+  if (!me) return <div className="p-8 text-center text-slate-500">Loading roster...</div>;
+
+  const selectedDayEntries = entriesByDate[selectedDate] || [];
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-20">
+      <header className="bg-white border-b sticky top-0 z-20 px-4 py-3">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="font-bold text-lg text-slate-900">Shared Roster</h1>
+            <p className="text-xs text-slate-500">
+              Signed in as <strong>{me.display_name}</strong>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {canCreateShiftTypes && (
+              <button
+                onClick={() => setShowTypeManager(!showTypeManager)}
+                className="text-xs sm:text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-blue-700"
+              >
+                {showTypeManager ? 'Close Shift Types' : '+ Shift Types'}
+              </button>
+            )}
+            {me.can_manage_users && (
+              <Link href="/admin" className="text-xs sm:text-sm bg-slate-100 px-3 py-1.5 rounded-lg font-medium">
+                Users
+              </Link>
+            )}
+            <button onClick={handleLogout} className="text-xs sm:text-sm text-slate-500 px-2 py-1.5">
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto p-4 space-y-4">
+        {showTypeManager && canCreateShiftTypes && (
+          <section className="bg-white p-4 rounded-2xl border shadow-sm space-y-4">
+            <h2 className="font-bold text-sm">Create Custom Shift Type</h2>
+            <form onSubmit={handleCreateShiftType} className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+              {me.can_manage_all_shifts && (
+                <div>
+                  <label className="block text-xs text-slate-500 mb-1">Person</label>
+                  <select
+                    value={targetOwnerId}
+                    onChange={(e) => setTargetOwnerId(e.target.value)}
+                    className="w-full border rounded-lg p-2 text-sm"
+                  >
+                    {profiles.map((p) => (
+                      <option key={p.id} value={p.id}>{p.display_name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs text-slate-500 mb-1">Shift Name</label>
+                <input
+                  required
+                  placeholder="e.g. Morning, Night, RDO"
+                  value={typeName}
+                  onChange={(e) => setTypeName(e.target.value)}
+                  className="w-full border rounded-lg p-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Short Code</label>
+                <input
+                  required
+                  maxLength={5}
+                  placeholder="e.g. M, N12"
+                  value={shortCode}
+                  onChange={(e) => setShortCode(e.target.value)}
+                  className="w-full border rounded-lg p-2 text-sm uppercase"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-500 mb-1">Color</label>
+                <input
+                  type="color"
+                  value={typeColor}
+                  onChange={(e) => setTypeColor(e.target.value)}
+                  className="w-full h-9 border rounded-lg cursor-pointer"
+                />
+              </div>
+
+              <button type="submit" className="bg-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium">
+                Save Type
+              </button>
+
+              <div className="sm:col-span-6 flex flex-wrap items-center gap-4 pt-1">
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <input type="checkbox" checked={isAllDay} onChange={(e) => setIsAllDay(e.target.checked)} />
+                  All-Day / No Fixed Hours (e.g. Day Off, Leave)
+                </label>
+                {!isAllDay && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span>Start:</span>
+                    <input
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="border rounded p-1"
+                    />
+                    <span>End:</span>
+                    <input
+                      type="time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="border rounded p-1"
+                    />
+                  </div>
+                )}
+              </div>
+            </form>
+
+            <div className="pt-2 border-t flex flex-wrap gap-2">
+              {shiftTypes.map((st) => {
+                const owner = profiles.find((p) => p.id === st.user_id);
+                return (
+                  <div
+                    key={st.id}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs text-white font-medium"
+                    style={{ backgroundColor: st.color }}
+                  >
+                    <span>
+                      [{owner?.display_name}] {st.short_code} - {st.name} (
+                      {st.start_time ? `${formatTime(st.start_time)}-${formatTime(st.end_time)}` : 'All Day'})
+                    </span>
+                    {canEditUserRoster(st.user_id) && (
+                      <button onClick={() => handleDeleteShiftType(st.id)} className="ml-1 opacity-80 hover:opacity-100">
+                        ×
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="bg-white p-3 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button onClick={() => stepDate(-1)} className="px-2.5 py-1 border rounded-lg text-sm hover:bg-slate-50">
+              ←
+            </button>
+            <button
+              onClick={() => {
+                const now = new Date();
+                setCursorDate(now);
+                setSelectedDate(toYMD(now));
+              }}
+              className="px-2.5 py-1 border rounded-lg text-xs font-medium hover:bg-slate-50"
+            >
+              Today
+            </button>
+            <button onClick={() => stepDate(1)} className="px-2.5 py-1 border rounded-lg text-sm hover:bg-slate-50">
+              →
+            </button>
+            <span className="font-bold text-sm sm:text-base ml-1">
+              {viewMode === 'year'
+                ? cursorDate.getFullYear()
+                : viewMode === 'day'
+                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString([], {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })
+                : cursorDate.toLocaleDateString([], { month: 'long', year: 'numeric' })}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={filterUserId}
+              onChange={(e) => setFilterUserId(e.target.value)}
+              className="border rounded-lg px-2.5 py-1 text-xs font-medium bg-slate-50"
+            >
+              <option value="ALL">Everyone&apos;s Roster</option>
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name}&apos;s Roster
+                </option>
+              ))}
+            </select>
+
+            <div className="flex bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
+              {(['month', 'week', 'day', 'year'] as ViewMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => setViewMode(mode)}
+                  className={`px-2.5 py-1 rounded-md capitalize ${
+                    viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 bg-white p-3 sm:p-4 rounded-2xl border">
+            {viewMode === 'month' && (
+              <MonthGrid
+                cursorDate={cursorDate}
+                selectedDate={selectedDate}
+                entriesByDate={entriesByDate}
+                onSelectDate={(ymd) => setSelectedDate(ymd)}
+              />
+            )}
+
+            {viewMode === 'week' && (
+              <WeekGrid
+                cursorDate={cursorDate}
+                selectedDate={selectedDate}
+                entriesByDate={entriesByDate}
+                onSelectDate={(ymd) => setSelectedDate(ymd)}
+              />
+            )}
+
+            {viewMode === 'day' && (
+              <div className="space-y-3">
+                <h3 className="font-semibold text-sm text-slate-600">
+                  Schedule for{' '}
+                  {new Date(selectedDate + 'T00:00:00').toLocaleDateString([], {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </h3>
+                {selectedDayEntries.length === 0 ? (
+                  <p className="text-sm text-slate-400 py-8 text-center">No shifts rostered on this day.</p>
+                ) : (
+                  selectedDayEntries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="p-3 rounded-xl text-white flex justify-between items-center"
+                      style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
+                    >
+                      <div>
+                        <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
+                        <p className="font-bold">
+                          {entry.shift_types?.name} ({entry.shift_types?.short_code})
+                        </p>
+                        <p className="text-xs opacity-90">
+                          {entry.shift_types?.start_time
+                            ? `${formatTime(entry.shift_types.start_time)} – ${formatTime(entry.shift_types.end_time)}`
+                            : 'All Day'}
+                        </p>
+                        {entry.notes && <p className="text-xs mt-1 bg-black/15 px-2 py-0.5 rounded">{entry.notes}</p>}
+                      </div>
+                      {canEditUserRoster(entry.user_id) && (
+                        <button
+                          onClick={() => handleRemoveEntry(entry.id)}
+                          className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {viewMode === 'year' && (
+              <YearGrid
+                year={cursorDate.getFullYear()}
+                entriesByDate={entriesByDate}
+                onPickDay={(ymd) => {
+                  setSelectedDate(ymd);
+                  setCursorDate(new Date(ymd + 'T00:00:00'));
+                  setViewMode('day');
+                }}
+              />
+            )}
+          </div>
+
+          <aside className="bg-white p-4 rounded-2xl border space-y-4 h-fit">
+            <div>
+              <p className="text-xs text-slate-500 uppercase font-semibold">Selected Date</p>
+              <h2 className="font-bold text-base">
+                {new Date(selectedDate + 'T00:00:00').toLocaleDateString([], {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </h2>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-600">Rostered Shifts</p>
+              {selectedDayEntries.length === 0 && (
+                <p className="text-xs text-slate-400">No shifts on this date.</p>
+              )}
+              {selectedDayEntries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="p-2.5 rounded-xl text-white flex justify-between items-center text-xs"
+                  style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
+                >
+                  <div>
+                    <span className="font-bold">{entry.profiles?.display_name}: </span>
+                    <span>{entry.shift_types?.name}</span>
+                    <div className="opacity-90 text-[11px]">
+                      {entry.shift_types?.start_time
+                        ? `${formatTime(entry.shift_types.start_time)} – ${formatTime(entry.shift_types.end_time)}`
+                        : 'All Day'}
+                      {entry.notes ? ` • ${entry.notes}` : ''}
+                    </div>
+                  </div>
+                  {canEditUserRoster(entry.user_id) && (
+                    <button
+                      onClick={() => handleRemoveEntry(entry.id)}
+                      className="bg-black/20 hover:bg-black/30 px-2 py-1 rounded text-[11px]"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {assignableShiftTypes.length > 0 && (
+              <div className="pt-3 border-t space-y-2">
+                <p className="text-xs font-semibold text-slate-600">Tap to Add Shift to This Day</p>
+                <input
+                  placeholder="Optional note (e.g. Swap, Overtime)..."
+                  value={entryNotes}
+                  onChange={(e) => setEntryNotes(e.target.value)}
+                  className="w-full border rounded-lg p-2 text-xs"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  {assignableShiftTypes.map((st) => {
+                    const owner = profiles.find((p) => p.id === st.user_id);
+                    return (
+                      <button
+                        key={st.id}
+                        onClick={() => handleAttachShift(st)}
+                        className="p-2 rounded-xl text-white text-left text-xs font-medium shadow-sm hover:opacity-90 transition"
+                        style={{ backgroundColor: st.color }}
+                      >
+                        <div className="font-bold">
+                          + {st.short_code} ({st.name})
+                        </div>
+                        <div className="text-[10px] opacity-90">
+                          {me.can_manage_all_shifts ? `${owner?.display_name} • ` : ''}
+                          {st.start_time ? `${formatTime(st.start_time)}-${formatTime(st.end_time)}` : 'All Day'}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {canCreateShiftTypes && assignableShiftTypes.length === 0 && (
+              <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg">
+                Click <strong>+ Shift Types</strong> at the top to create your colored shifts first.
+              </p>
+            )}
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function MonthGrid({
+  cursorDate,
+  selectedDate,
+  entriesByDate,
+  onSelectDate,
+}: {
+  cursorDate: Date;
+  selectedDate: string;
+  entriesByDate: Record<string, RosterEntry[]>;
+  onSelectDate: (ymd: string) => void;
+}) {
+  const year = cursorDate.getFullYear();
+  const month = cursorDate.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayYMD = toYMD(new Date());
+
+  const cells: (number | null)[] = [
+    ...Array(firstDay).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+
+  return (
+    <div>
+      <div className="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 pb-2">
+        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+          <div key={d}>{d}</div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((day, idx) => {
+          if (!day) return <div key={idx} className="h-20 sm:h-24 bg-slate-50/50 rounded-lg" />;
+          const ymd = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dayEntries = entriesByDate[ymd] || [];
+          const isSelected = ymd === selectedDate;
+          const isToday = ymd === todayYMD;
+
+          return (
+            <button
+              key={ymd}
+              onClick={() => onSelectDate(ymd)}
+              className={`h-20 sm:h-24 p-1 rounded-lg border text-left flex flex-col overflow-hidden transition ${
+                isSelected ? 'border-blue-600 ring-2 ring-blue-100 bg-blue-50/30' : 'border-slate-100 hover:bg-slate-50'
+              }`}
+            >
+              <span
+                className={`text-xs font-semibold w-5 h-5 flex items-center justify-center rounded-full ${
+                  isToday ? 'bg-blue-600 text-white' : 'text-slate-700'
+                }`}
+              >
+                {day}
+              </span>
+              <div className="mt-1 space-y-0.5 w-full overflow-y-auto">
+                {dayEntries.map((e) => (
+                  <div
+                    key={e.id}
+                    className="text-[10px] leading-tight px-1 py-0.5 rounded text-white font-medium truncate"
+                    style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
+                  >
+                    {e.profiles?.display_name?.slice(0, 1)}: {e.shift_types?.short_code}
+                  </div>
+                ))}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function WeekGrid({
+  cursorDate,
+  selectedDate,
+  entriesByDate,
+  onSelectDate,
+}: {
+  cursorDate: Date;
+  selectedDate: string;
+  entriesByDate: Record<string, RosterEntry[]>;
+  onSelectDate: (ymd: string) => void;
+}) {
+  const startOfWeek = new Date(cursorDate);
+  startOfWeek.setDate(cursorDate.getDate() - cursorDate.getDay());
+
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    return d;
+  });
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
+      {days.map((d) => {
+        const ymd = toYMD(d);
+        const dayEntries = entriesByDate[ymd] || [];
+        const isSelected = ymd === selectedDate;
+        return (
+          <button
+            key={ymd}
+            onClick={() => onSelectDate(ymd)}
+            className={`p-2 rounded-xl border text-left min-h-[110px] flex flex-col ${
+              isSelected ? 'border-blue-600 ring-2 ring-blue-100' : 'border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            <div className="text-xs font-bold text-slate-700 pb-1 border-b mb-1.5">
+              {d.toLocaleDateString([], { weekday: 'short', day: 'numeric' })}
+            </div>
+            <div className="space-y-1 w-full">
+              {dayEntries.map((e) => (
+                <div
+                  key={e.id}
+                  className="p-1.5 rounded text-white text-[11px] leading-tight"
+                  style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
+                >
+                  <div className="font-bold">
+                    {e.profiles?.display_name} • {e.shift_types?.short_code}
+                  </div>
+                  <div className="opacity-90 text-[10px]">
+                    {e.shift_types?.start_time ? formatTime(e.shift_types.start_time) : 'All Day'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function YearGrid({
+  year,
+  entriesByDate,
+  onPickDay,
+}: {
+  year: number;
+  entriesByDate: Record<string, RosterEntry[]>;
+  onPickDay: (ymd: string) => void;
+}) {
+  const months = Array.from({ length: 12 }, (_, m) => m);
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      {months.map((month) => {
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [...Array(firstDay).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+
+        return (
+          <div key={month} className="border rounded-xl p-2">
+            <p className="text-xs font-bold text-center mb-1">
+              {new Date(year, month, 1).toLocaleDateString([], { month: 'short' })}
+            </p>
+            <div className="grid grid-cols-7 gap-0.5 text-[9px] text-center">
+              {cells.map((day, idx) => {
+                if (!day) return <div key={idx} />;
+                const ymd = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayEntries = entriesByDate[ymd] || [];
+                const bg = dayEntries[0]?.shift_types?.color;
+
+                return (
+                  <button
+                    key={ymd}
+                    onClick={() => onPickDay(ymd)}
+                    className="aspect-square rounded flex items-center justify-center font-medium"
+                    style={{
+                      backgroundColor: bg || 'transparent',
+                      color: bg ? '#ffffff' : '#334155',
+                    }}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
