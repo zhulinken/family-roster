@@ -246,6 +246,7 @@ export default function RosterCalendarPage() {
   const [showDayModal, setShowDayModal] = useState(false);
 
   const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
+  const [showPeopleFilter, setShowPeopleFilter] = useState(false);
 
   const [activeShiftTypeId, setActiveShiftTypeId] = useState<string | null>(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
@@ -608,7 +609,7 @@ export default function RosterCalendarPage() {
       <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2 sm:gap-3">
-            <div className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">R</div>
+            <div className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">📅</div>
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name}</p>
@@ -617,24 +618,24 @@ export default function RosterCalendarPage() {
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button type="button" onClick={handleToggleMyRosterPrivacy}
               className={`min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border ${me.is_roster_public ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
-              {me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
+              {me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
             </button>
             <select aria-label="Language" value={lang} onChange={(e) => handleLanguageChange(e.target.value as Lang)}
               className="min-h-9 rounded-lg border border-slate-200 bg-white px-1.5 text-xs font-semibold">
               <option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option>
             </select>
-            {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">{t.usersBtn}</Link>}
-            <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">{t.logoutBtn}</button>
+            {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+            <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">↪ {t.logoutBtn}</button>
           </div>
         </div>
       </header>
-      <main className="flex-1 flex flex-col min-h-0 max-w-7xl w-full mx-auto px-2 sm:px-5 py-2 gap-2">
+      <main className="flex-1 flex flex-col min-h-0 max-w-7xl w-full mx-auto px-2 sm:px-5 py-1.5 gap-1.5">
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-3 shrink-0 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
-                className="h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">{t.todayBtn}</button>
+                className="h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
               <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">›</button>
               <span className="text-sm sm:text-lg font-bold text-slate-900 truncate">
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
@@ -656,16 +657,14 @@ export default function RosterCalendarPage() {
             </select>
           </div>
           <div className="flex items-center gap-2 min-w-0">
-            <select aria-label="Visible family member" value={visibleUserIds.length === visibleProfiles.length ? 'all' : visibleUserIds.length === 1 ? visibleUserIds[0] : 'custom'}
-              onChange={(e) => setVisibleUserIds(e.target.value === 'all' ? visibleProfiles.map(p => p.id) : e.target.value === 'custom' ? visibleUserIds : [e.target.value])}
-              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-semibold">
-              <option value="all">{t.showAllBtn}</option>
-              {visibleUserIds.length !== visibleProfiles.length && visibleUserIds.length !== 1 && <option value="custom">Selected</option>}
-              {visibleProfiles.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
-            </select>
+            <button type="button" onClick={() => setShowPeopleFilter(true)}
+              aria-label="Choose whose roster is visible"
+              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
+              👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} ▾
+            </button>
             <div className="hidden sm:flex flex-wrap items-center gap-1.5 flex-1">
               <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
-                className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">{t.showAllBtn}</button>
+                className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
                 className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
                 <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.display_name}
@@ -679,10 +678,10 @@ export default function RosterCalendarPage() {
                 {assignableShiftTypes.map(st => <option key={st.id} value={st.id}>{tr(st.short_code)}</option>)}
               </select>
               <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
+                className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">✚ {t.shiftTypesBtn}</button>
               <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
                 className={`h-10 px-3 rounded-xl text-xs font-bold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
-                {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+                🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
               </button>
             </>}
           </div>
@@ -691,7 +690,7 @@ export default function RosterCalendarPage() {
         <div
           className={`min-h-0 bg-white p-1 sm:p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col ${
             viewMode === 'month'
-              ? 'flex-none h-[min(48dvh,400px)] sm:h-[min(68dvh,620px)]'
+              ? 'flex-1 min-h-0 max-h-[470px] sm:max-h-[620px]'
               : 'flex-1'
           }`}
         >
@@ -792,28 +791,49 @@ export default function RosterCalendarPage() {
           )}
         </div>
         {viewMode === 'month' && (
-          <section className="flex-1 min-h-0 rounded-xl border border-slate-200 bg-white shadow-sm p-2 sm:p-3 flex flex-col justify-center gap-2 overflow-hidden" aria-label="Selected day actions">
-            <div className="flex items-center justify-between gap-2">
+          <section className="h-14 shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm px-2 sm:px-3 flex items-center justify-between gap-2" aria-label="Selected day actions">
+            <div className="min-w-0 flex items-center gap-2">
+              <span className="text-xl" aria-hidden="true">📅</span>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-slate-500">{t.selectedDateLabel}</p>
-                <p className="text-sm sm:text-base font-bold text-slate-900 truncate">{new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+                <p className="text-[10px] font-semibold text-slate-500">{t.selectedDateLabel}</p>
+                <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
               </div>
-              {canCreateShiftTypes && <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                className="min-h-11 px-2 rounded-xl border border-blue-200 text-blue-700 text-xs font-bold sm:hidden">{t.shiftTypesBtn}</button>}
-              <button type="button" onClick={() => { setHoveredInfo(null); setShowDayModal(true); }}
-                className="min-h-11 px-4 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold shrink-0">
-                {t.selectedDateLabel} ({selectedDayEntries.length})
-              </button>
             </div>
-            <div className="flex flex-wrap gap-1.5 items-center min-h-7">
-              {selectedDayEntries.length === 0 ? <span className="text-xs text-slate-400">{t.noShiftsDate}</span> :
-                selectedDayEntries.slice(0, 5).map(e => <span key={e.id} className="px-2 py-1 rounded-lg text-white text-xs font-bold"
-                  style={{backgroundColor:e.shift_types?.color || '#3b82f6'}}>{tr(e.shift_types?.short_code)}</span>)}
-              {selectedDayEntries.length > 5 && <span className="text-xs text-slate-500">+{selectedDayEntries.length - 5}</span>}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {canCreateShiftTypes && <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
+                className="sm:hidden h-9 px-2 rounded-lg border border-blue-200 text-blue-700 text-xs font-bold">✚ {t.shiftTypesBtn}</button>}
+              <button type="button" onClick={() => { setHoveredInfo(null); setShowDayModal(true); }}
+                className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-bold">☷ {t.selectedDateLabel} ({selectedDayEntries.length})</button>
             </div>
           </section>
         )}
       </main>
+      {showPeopleFilter && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setShowPeopleFilter(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Visible rosters" onClick={e => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-slate-900">👥 {t.showAllBtn} / {t.privacyVisibleLabel}</h2>
+              <button type="button" onClick={() => setShowPeopleFilter(false)} className="h-9 w-9 rounded-lg bg-slate-100 font-bold" aria-label="Close">✕</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {visibleProfiles.map(p => {
+                const active = visibleUserIds.includes(p.id);
+                return <button type="button" key={p.id} aria-pressed={active} onClick={() => toggleUserVisibility(p.id)}
+                  className={`min-h-12 px-2 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 ${active ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                  <span className="h-3 w-3 rounded-full shrink-0" style={{backgroundColor:p.color}} />
+                  <span className="truncate flex-1">{p.display_name}</span><span>{active ? '✓' : '○'}</span>
+                </button>;
+              })}
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))} className="flex-1 min-h-10 bg-slate-100 rounded-xl font-bold text-xs">👁 {t.showAllBtn}</button>
+              <button type="button" onClick={() => setVisibleUserIds([])} className="flex-1 min-h-10 bg-slate-100 rounded-xl font-bold text-xs">🙈 {t.privacyHiddenLabel}</button>
+              <button type="button" onClick={() => setShowPeopleFilter(false)} className="flex-1 min-h-10 bg-blue-600 text-white rounded-xl font-bold text-xs">✓ {t.closeBtn}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Floating Mouse Hover Tooltip (Shows Full Shift Details on Hover) */}
       {hoveredInfo && !showDayModal && (
         <div
