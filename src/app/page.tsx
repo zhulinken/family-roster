@@ -9,6 +9,7 @@ type Profile = {
   id: string;
   username: string;
   display_name: string;
+  avatar_icon?: string | null;
   can_manage_own_shifts: boolean;
   can_manage_all_shifts: boolean;
   can_manage_users: boolean;
@@ -248,6 +249,15 @@ export default function RosterCalendarPage() {
   const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
   const [showPeopleFilter, setShowPeopleFilter] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const [profileName, setProfileName] = useState('');
+  const [profileColor, setProfileColor] = useState('#3b82f6');
+  const [profileIcon, setProfileIcon] = useState('👤');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+
 
   const [activeShiftTypeId, setActiveShiftTypeId] = useState<string | null>(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
@@ -721,6 +731,46 @@ export default function RosterCalendarPage() {
     stepDate(dx < 0 ? 1 : -1);
   };
 
+  const openProfileEditor = () => {
+    if (!me) return;
+    setProfileName(me.display_name);
+    setProfileColor(me.color || '#3b82f6');
+    setProfileIcon(me.avatar_icon || '👤');
+    setNewPassword('');
+    setConfirmPassword('');
+    setProfileMessage('');
+    setShowMobileMenu(false);
+    setShowProfileEditor(true);
+  };
+  const saveMyProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!me || profileBusy) return;
+    const name = profileName.trim();
+    if (!name || name.length > 60) { setProfileMessage('Name must be 1–60 characters.'); return; }
+    if (newPassword && (newPassword.length < 8 || newPassword !== confirmPassword)) {
+      setProfileMessage('Password must be at least 8 characters and match confirmation.'); return;
+    }
+    setProfileBusy(true);
+    setProfileMessage('');
+    try {
+      const { error } = await supabase.rpc('update_my_profile', {
+        p_display_name: name, p_color: profileColor, p_avatar_icon: profileIcon,
+      });
+      if (error) throw error;
+      await loadAll(false);
+      if (newPassword) {
+        const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
+        if (passwordError) {
+          setProfileMessage(`Profile saved, but password was not changed: ${passwordError.message}`);
+          return;
+        }
+      }
+      setNewPassword(''); setConfirmPassword('');
+      setShowProfileEditor(false);
+    } catch (error) {
+      setProfileMessage(error instanceof Error ? error.message : 'Could not save profile.');
+    } finally { setProfileBusy(false); }
+  };
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/login');
@@ -739,7 +789,7 @@ export default function RosterCalendarPage() {
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {me.display_name} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
               </div>
             </div>
           </div>
@@ -754,7 +804,7 @@ export default function RosterCalendarPage() {
                 className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
                 className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
-                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.display_name}
+                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.avatar_icon || '👤'} {p.display_name}
                 <span className={`inline-block ml-1 h-2 w-2 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
                   title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
               </button>)}
@@ -775,6 +825,7 @@ export default function RosterCalendarPage() {
               <option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option>
             </select>
             {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+            <button type="button" onClick={openProfileEditor} className="min-h-9 rounded-lg bg-indigo-50 text-indigo-800 px-2.5 text-xs font-semibold">👤 Profile</button>
             <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">↪ {t.logoutBtn}</button>
           </div>
           <button type="button" onClick={() => setShowMobileMenu(v => !v)}
@@ -787,6 +838,7 @@ export default function RosterCalendarPage() {
           <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
             className="h-10 rounded-lg border px-2 text-xs font-semibold"><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
           {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg bg-slate-100 px-3 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+          <button type="button" onClick={openProfileEditor} className="h-10 rounded-lg bg-indigo-50 text-indigo-800 px-3 text-xs font-semibold">👤 Profile</button>
           <button type="button" onClick={handleLogout} className="h-10 rounded-lg bg-slate-100 px-3 text-xs font-semibold">↪ {t.logoutBtn}</button>
         </div>}
       </header>
@@ -962,6 +1014,31 @@ export default function RosterCalendarPage() {
             </div>
           </section>
         )}
+      {showProfileEditor && (
+        <div className="fixed inset-0 z-[70] bg-slate-900/50 flex items-center justify-center p-3" onClick={() => setShowProfileEditor(false)}>
+          <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-2xl p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between"><h2 className="text-lg font-bold">👤 My profile</h2><button type="button" aria-label="Close profile" onClick={() => setShowProfileEditor(false)}>✕</button></div>
+            <label className="block text-sm font-medium">Display name
+              <input required maxLength={60} value={profileName} onChange={e => setProfileName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
+            </label>
+            <label className="flex items-center gap-3 text-sm font-medium">My colour
+              <input type="color" value={profileColor} onChange={e => setProfileColor(e.target.value)} className="h-10 w-14" />
+            </label>
+            <fieldset><legend className="text-sm font-medium mb-2">My icon</legend>
+              <div className="flex flex-wrap gap-2">{['👤','😊','😎','🦊','🐱','🐼','🐨','🦋','🌻','⭐','🌈','❤️','🚀','☕','🎨','🏥'].map(icon => (
+                <button type="button" key={icon} aria-label={`Choose ${icon}`} aria-pressed={profileIcon === icon} onClick={() => setProfileIcon(icon)} className={`h-11 w-11 rounded-xl text-2xl border ${profileIcon === icon ? 'border-blue-600 ring-2 ring-blue-200 bg-blue-50' : 'border-slate-200'}`}>{icon}</button>
+              ))}</div>
+            </fieldset>
+            <div className="border-t pt-3 space-y-2"><p className="font-semibold text-sm">Change password (optional)</p>
+              <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password (8+ characters)" className="w-full border rounded-lg p-2 text-sm" />
+              <input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Confirm new password" className="w-full border rounded-lg p-2 text-sm" />
+              <p className="text-xs text-slate-500">Leave both blank to keep your existing password.</p>
+            </div>
+            {profileMessage && <p role="alert" className="text-sm text-red-700">{profileMessage}</p>}
+            <div className="flex gap-2"><button type="button" onClick={() => setShowProfileEditor(false)} className="flex-1 rounded-lg border p-2">Cancel</button><button type="submit" disabled={profileBusy} className="flex-1 rounded-lg bg-blue-600 text-white p-2 disabled:opacity-50">{profileBusy ? 'Saving...' : 'Save changes'}</button></div>
+          </form>
+        </div>
+      )}
       {showPeopleFilter && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setShowPeopleFilter(false)}>
           <div role="dialog" aria-modal="true" aria-label="Visible rosters" onClick={e => e.stopPropagation()}
@@ -977,7 +1054,7 @@ export default function RosterCalendarPage() {
                 return <button type="button" key={p.id} aria-pressed={active} onClick={() => toggleUserVisibility(p.id)}
                   className={`min-h-12 px-2 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 ${active ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
                   <span className="h-3 w-3 rounded-full shrink-0" style={{backgroundColor:p.color}} />
-                  <span className="truncate flex-1">{p.display_name}</span>
+                  <span className="truncate flex-1">{p.avatar_icon || '👤'} {p.display_name}</span>
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
                     title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
                   <span>{active ? '✓' : '○'}</span>
