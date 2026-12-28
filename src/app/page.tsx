@@ -634,7 +634,8 @@ export default function RosterCalendarPage() {
     if (Date.now() < suppressCalendarClickUntilRef.current) return;
     setHoveredInfo(null);
     setSelectedDate(ymd);
-    if (adjustMonth) {
+    // Painting a shift onto an adjacent-month day must not navigate away.
+    if (adjustMonth && !activeShiftType) {
       const picked = new Date(ymd + 'T00:00:00');
       if (
         picked.getMonth() !== cursorDate.getMonth() ||
