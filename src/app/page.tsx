@@ -48,6 +48,8 @@ const TRANSLATIONS: Record<
     usersBtn: string;
     logoutBtn: string;
     createShiftTypeTitle: string;
+    editShiftTypeTitle: string;
+    cancelEditBtn: string;
     personLabel: string;
     shiftNameLabel: string;
     shiftNamePlaceholder: string;
@@ -55,6 +57,9 @@ const TRANSLATIONS: Record<
     shortCodePlaceholder: string;
     colorLabel: string;
     saveTypeBtn: string;
+    updateTypeBtn: string;
+    editBtn: string;
+    deleteBtn: string;
     allDayLabel: string;
     startLabel: string;
     endLabel: string;
@@ -87,6 +92,8 @@ const TRANSLATIONS: Record<
     usersBtn: 'Users',
     logoutBtn: 'Logout',
     createShiftTypeTitle: 'Create Custom Shift Type',
+    editShiftTypeTitle: 'Edit Shift Type',
+    cancelEditBtn: 'Cancel Edit',
     personLabel: 'Person',
     shiftNameLabel: 'Shift Name',
     shiftNamePlaceholder: 'e.g. Morning, Night, RDO',
@@ -94,6 +101,9 @@ const TRANSLATIONS: Record<
     shortCodePlaceholder: 'e.g. MORN-12, N12',
     colorLabel: 'Color',
     saveTypeBtn: 'Save Type',
+    updateTypeBtn: 'Update Type',
+    editBtn: 'Edit',
+    deleteBtn: 'Delete',
     allDayLabel: 'All-Day / No Fixed Hours (e.g. Day Off, Leave)',
     startLabel: 'Start:',
     endLabel: 'End:',
@@ -125,6 +135,8 @@ const TRANSLATIONS: Record<
     usersBtn: '用户管理',
     logoutBtn: '退出',
     createShiftTypeTitle: '创建自定义班次类型',
+    editShiftTypeTitle: '编辑班次类型',
+    cancelEditBtn: '取消编辑',
     personLabel: '所属人员',
     shiftNameLabel: '班次名称',
     shiftNamePlaceholder: '例如：早班、夜班、休息',
@@ -132,6 +144,9 @@ const TRANSLATIONS: Record<
     shortCodePlaceholder: '例如：早班12H、NIGHT-A',
     colorLabel: '颜色',
     saveTypeBtn: '保存班次',
+    updateTypeBtn: '更新班次',
+    editBtn: '编辑',
+    deleteBtn: '删除',
     allDayLabel: '全天 / 无固定时间（例如：休息、年假）',
     startLabel: '开始：',
     endLabel: '结束：',
@@ -163,6 +178,8 @@ const TRANSLATIONS: Record<
     usersBtn: 'ユーザー管理',
     logoutBtn: 'ログアウト',
     createShiftTypeTitle: 'カスタムシフト種別の作成',
+    editShiftTypeTitle: 'シフト種別の編集',
+    cancelEditBtn: 'キャンセル',
     personLabel: '担当者',
     shiftNameLabel: 'シフト名',
     shiftNamePlaceholder: '例：日勤、夜勤、公休',
@@ -170,6 +187,9 @@ const TRANSLATIONS: Record<
     shortCodePlaceholder: '例：DAY-12、NIGHT-A',
     colorLabel: 'カラー',
     saveTypeBtn: '保存',
+    updateTypeBtn: '更新',
+    editBtn: '編集',
+    deleteBtn: '削除',
     allDayLabel: '終日 / 時間指定なし（例：休日、有給）',
     startLabel: '開始：',
     endLabel: '終了：',
@@ -213,7 +233,6 @@ export default function RosterCalendarPage() {
   const [lang, setLang] = useState<Lang>('en');
   const t = TRANSLATIONS[lang];
 
-  // Dynamic translation cache: { [lang]: { [originalText]: translatedText } }
   const [dynamicDict, setDynamicDict] = useState<Record<string, Record<string, string>>>({});
   const [isTranslating, setIsTranslating] = useState(false);
 
@@ -222,7 +241,9 @@ export default function RosterCalendarPage() {
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
   const [filterUserId, setFilterUserId] = useState<string>('ALL');
 
+  // Shift Type Create/Edit State
   const [showTypeManager, setShowTypeManager] = useState(false);
+  const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [targetOwnerId, setTargetOwnerId] = useState('');
   const [typeName, setTypeName] = useState('');
   const [shortCode, setShortCode] = useState('');
@@ -230,6 +251,7 @@ export default function RosterCalendarPage() {
   const [endTime, setEndTime] = useState('15:00');
   const [isAllDay, setIsAllDay] = useState(false);
   const [typeColor, setTypeColor] = useState('#10b981');
+  const [typeError, setTypeError] = useState('');
 
   const [entryNotes, setEntryNotes] = useState('');
   const router = useRouter();
@@ -250,7 +272,6 @@ export default function RosterCalendarPage() {
     localStorage.setItem('roster_lang', newLang);
   };
 
-  // Helper to return translated user-typed text or fallback to original
   const tr = useCallback(
     (text: string | null | undefined) => {
       if (!text) return '';
@@ -259,7 +280,6 @@ export default function RosterCalendarPage() {
     [dynamicDict, lang]
   );
 
-  // Automatically translate uncached shift names, short codes, and notes when language or data changes
   useEffect(() => {
     const allTexts = new Set<string>();
     shiftTypes.forEach((st) => {
@@ -379,27 +399,73 @@ export default function RosterCalendarPage() {
     return map;
   }, [visibleEntries]);
 
-  const handleCreateShiftType = async (e: React.FormEvent) => {
+  const resetTypeForm = () => {
+    setEditingTypeId(null);
+    setTypeName('');
+    setShortCode('');
+    setStartTime('07:00');
+    setEndTime('15:00');
+    setIsAllDay(false);
+    setTypeColor('#10b981');
+    setTypeError('');
+    if (me) setTargetOwnerId(me.id);
+  };
+
+  const startEditingShiftType = (st: ShiftType) => {
+    setEditingTypeId(st.id);
+    setTargetOwnerId(st.user_id);
+    setTypeName(st.name);
+    setShortCode(st.short_code);
+    if (st.start_time && st.end_time) {
+      setIsAllDay(false);
+      setStartTime(st.start_time.slice(0, 5));
+      setEndTime(st.end_time.slice(0, 5));
+    } else {
+      setIsAllDay(true);
+    }
+    setTypeColor(st.color);
+    setTypeError('');
+    setShowTypeManager(true);
+  };
+
+  const handleSaveShiftType = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!me || !canCreateShiftTypes) return;
+    setTypeError('');
 
     const ownerId = me.can_manage_all_shifts ? targetOwnerId : me.id;
-    await supabase.from('shift_types').insert({
+    const payload = {
       user_id: ownerId,
       name: typeName.trim(),
       short_code: shortCode.trim().toUpperCase() || typeName.trim().slice(0, 8).toUpperCase(),
       start_time: isAllDay ? null : startTime,
       end_time: isAllDay ? null : endTime,
       color: typeColor,
-    });
+    };
 
-    setTypeName('');
-    setShortCode('');
+    const { error } = editingTypeId
+      ? await supabase.from('shift_types').update(payload).eq('id', editingTypeId)
+      : await supabase.from('shift_types').insert(payload);
+
+    if (error) {
+      setTypeError(error.message);
+      return;
+    }
+
+    resetTypeForm();
+    await loadAll();
   };
 
   const handleDeleteShiftType = async (id: string) => {
     if (!confirm(t.confirmDeleteType)) return;
-    await supabase.from('shift_types').delete().eq('id', id);
+    setTypeError('');
+    const { error } = await supabase.from('shift_types').delete().eq('id', id);
+    if (error) {
+      setTypeError(error.message);
+      return;
+    }
+    if (editingTypeId === id) resetTypeForm();
+    await loadAll();
   };
 
   const handleAttachShift = async (st: ShiftType) => {
@@ -411,10 +477,12 @@ export default function RosterCalendarPage() {
       notes: entryNotes.trim() || null,
     });
     setEntryNotes('');
+    await loadAll();
   };
 
   const handleRemoveEntry = async (entryId: string) => {
     await supabase.from('roster_entries').delete().eq('id', entryId);
+    await loadAll();
   };
 
   const stepDate = (dir: -1 | 1) => {
@@ -466,7 +534,10 @@ export default function RosterCalendarPage() {
 
             {canCreateShiftTypes && (
               <button
-                onClick={() => setShowTypeManager(!showTypeManager)}
+                onClick={() => {
+                  if (showTypeManager) resetTypeForm();
+                  setShowTypeManager(!showTypeManager);
+                }}
                 className="text-xs sm:text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-blue-700"
               >
                 {showTypeManager ? t.closeShiftTypesBtn : t.shiftTypesBtn}
@@ -487,8 +558,26 @@ export default function RosterCalendarPage() {
       <main className="max-w-5xl mx-auto p-4 space-y-4">
         {showTypeManager && canCreateShiftTypes && (
           <section className="bg-white p-4 rounded-2xl border shadow-sm space-y-4">
-            <h2 className="font-bold text-sm">{t.createShiftTypeTitle}</h2>
-            <form onSubmit={handleCreateShiftType} className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-sm">
+                {editingTypeId ? t.editShiftTypeTitle : t.createShiftTypeTitle}
+              </h2>
+              {editingTypeId && (
+                <button
+                  type="button"
+                  onClick={resetTypeForm}
+                  className="text-xs text-slate-500 hover:text-slate-800 underline"
+                >
+                  {t.cancelEditBtn}
+                </button>
+              )}
+            </div>
+
+            {typeError && (
+              <p className="text-xs text-red-600 bg-red-50 p-2 rounded-lg">{typeError}</p>
+            )}
+
+            <form onSubmit={handleSaveShiftType} className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
               {me.can_manage_all_shifts && (
                 <div>
                   <label className="block text-xs text-slate-500 mb-1">{t.personLabel}</label>
@@ -538,7 +627,7 @@ export default function RosterCalendarPage() {
               </div>
 
               <button type="submit" className="bg-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium">
-                {t.saveTypeBtn}
+                {editingTypeId ? t.updateTypeBtn : t.saveTypeBtn}
               </button>
 
               <div className="sm:col-span-6 flex flex-wrap items-center gap-4 pt-1">
@@ -567,13 +656,16 @@ export default function RosterCalendarPage() {
               </div>
             </form>
 
-            <div className="pt-2 border-t flex flex-wrap gap-2">
+            <div className="pt-3 border-t flex flex-wrap gap-2">
               {shiftTypes.map((st) => {
                 const owner = profiles.find((p) => p.id === st.user_id);
+                const editable = canEditUserRoster(st.user_id);
                 return (
                   <div
                     key={st.id}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs text-white font-medium"
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs text-white font-medium ${
+                      editingTypeId === st.id ? 'ring-2 ring-offset-2 ring-blue-600' : ''
+                    }`}
                     style={{ backgroundColor: st.color }}
                   >
                     <span>
@@ -583,10 +675,23 @@ export default function RosterCalendarPage() {
                         : t.allDayText}
                       )
                     </span>
-                    {canEditUserRoster(st.user_id) && (
-                      <button onClick={() => handleDeleteShiftType(st.id)} className="ml-1 opacity-80 hover:opacity-100">
-                        ×
-                      </button>
+                    {editable && (
+                      <div className="flex items-center gap-1 ml-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditingShiftType(st)}
+                          className="bg-black/25 hover:bg-black/40 px-2 py-0.5 rounded text-[11px]"
+                        >
+                          {t.editBtn}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteShiftType(st.id)}
+                          className="bg-black/25 hover:bg-red-600 px-2 py-0.5 rounded text-[11px]"
+                        >
+                          {t.deleteBtn}
+                        </button>
+                      </div>
                     )}
                   </div>
                 );
