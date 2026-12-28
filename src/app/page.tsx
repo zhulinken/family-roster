@@ -36,6 +36,160 @@ type RosterEntry = {
 };
 
 type ViewMode = 'month' | 'week' | 'day' | 'year';
+type Lang = 'en' | 'zh' | 'ja';
+
+const TRANSLATIONS: Record<
+  Lang,
+  {
+    appTitle: string;
+    signedInAs: string;
+    shiftTypesBtn: string;
+    closeShiftTypesBtn: string;
+    usersBtn: string;
+    logoutBtn: string;
+    createShiftTypeTitle: string;
+    personLabel: string;
+    shiftNameLabel: string;
+    shiftNamePlaceholder: string;
+    shortCodeLabel: string;
+    shortCodePlaceholder: string;
+    colorLabel: string;
+    saveTypeBtn: string;
+    allDayLabel: string;
+    startLabel: string;
+    endLabel: string;
+    allDayText: string;
+    todayBtn: string;
+    everyoneRoster: string;
+    userRosterSuffix: string;
+    views: Record<ViewMode, string>;
+    weekdaysShort: string[];
+    scheduleFor: string;
+    noShiftsDay: string;
+    removeBtn: string;
+    selectedDateLabel: string;
+    rosteredShiftsLabel: string;
+    noShiftsDate: string;
+    tapToAddLabel: string;
+    notePlaceholder: string;
+    hintCreateTypes: string;
+    confirmDeleteType: string;
+    loading: string;
+    locale: string;
+  }
+> = {
+  en: {
+    appTitle: 'Shared Roster',
+    signedInAs: 'Signed in as',
+    shiftTypesBtn: '+ Shift Types',
+    closeShiftTypesBtn: 'Close Shift Types',
+    usersBtn: 'Users',
+    logoutBtn: 'Logout',
+    createShiftTypeTitle: 'Create Custom Shift Type',
+    personLabel: 'Person',
+    shiftNameLabel: 'Shift Name',
+    shiftNamePlaceholder: 'e.g. Morning, Night, RDO',
+    shortCodeLabel: 'Short Code',
+    shortCodePlaceholder: 'e.g. MORN-12, N12',
+    colorLabel: 'Color',
+    saveTypeBtn: 'Save Type',
+    allDayLabel: 'All-Day / No Fixed Hours (e.g. Day Off, Leave)',
+    startLabel: 'Start:',
+    endLabel: 'End:',
+    allDayText: 'All Day',
+    todayBtn: 'Today',
+    everyoneRoster: "Everyone's Roster",
+    userRosterSuffix: "'s Roster",
+    views: { month: 'Month', week: 'Week', day: 'Day', year: 'Year' },
+    weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    scheduleFor: 'Schedule for',
+    noShiftsDay: 'No shifts rostered on this day.',
+    removeBtn: 'Remove',
+    selectedDateLabel: 'Selected Date',
+    rosteredShiftsLabel: 'Rostered Shifts',
+    noShiftsDate: 'No shifts on this date.',
+    tapToAddLabel: 'Tap to Add Shift to This Day',
+    notePlaceholder: 'Optional note (e.g. Swap, Overtime)...',
+    hintCreateTypes: 'Click + Shift Types at the top to create your colored shifts first.',
+    confirmDeleteType: 'Delete this shift type? Any calendar days using it will also be removed.',
+    loading: 'Loading roster...',
+    locale: 'en-AU',
+  },
+  zh: {
+    appTitle: '家庭共享排班表',
+    signedInAs: '当前登录：',
+    shiftTypesBtn: '+ 班次类型',
+    closeShiftTypesBtn: '关闭班次设置',
+    usersBtn: '用户管理',
+    logoutBtn: '退出',
+    createShiftTypeTitle: '创建自定义班次类型',
+    personLabel: '所属人员',
+    shiftNameLabel: '班次名称',
+    shiftNamePlaceholder: '例如：早班、夜班、休息',
+    shortCodeLabel: '班次代码',
+    shortCodePlaceholder: '例如：早班12H、NIGHT-A',
+    colorLabel: '颜色',
+    saveTypeBtn: '保存班次',
+    allDayLabel: '全天 / 无固定时间（例如：休息、年假）',
+    startLabel: '开始：',
+    endLabel: '结束：',
+    allDayText: '全天',
+    todayBtn: '今天',
+    everyoneRoster: '所有人的排班',
+    userRosterSuffix: ' 的排班',
+    views: { month: '月', week: '周', day: '日', year: '年' },
+    weekdaysShort: ['日', '一', '二', '三', '四', '五', '六'],
+    scheduleFor: '排班详情：',
+    noShiftsDay: '当天暂无排班。',
+    removeBtn: '移除',
+    selectedDateLabel: '已选日期',
+    rosteredShiftsLabel: '当天已排班次',
+    noShiftsDate: '此日期暂无班次。',
+    tapToAddLabel: '点击下方班次添加到当天',
+    notePlaceholder: '可选备注（例如：换班、加班）...',
+    hintCreateTypes: '请先点击顶部的“+ 班次类型”创建您的彩色班次。',
+    confirmDeleteType: '确定删除此班次类型？日历中使用该班次的记录也会一并删除。',
+    loading: '正在加载排班表...',
+    locale: 'zh-CN',
+  },
+  ja: {
+    appTitle: '共有シフト表',
+    signedInAs: 'ログイン中：',
+    shiftTypesBtn: '+ シフト種別',
+    closeShiftTypesBtn: '閉じる',
+    usersBtn: 'ユーザー管理',
+    logoutBtn: 'ログアウト',
+    createShiftTypeTitle: 'カスタムシフト種別の作成',
+    personLabel: '担当者',
+    shiftNameLabel: 'シフト名',
+    shiftNamePlaceholder: '例：日勤、夜勤、公休',
+    shortCodeLabel: '短縮コード',
+    shortCodePlaceholder: '例：DAY-12、NIGHT-A',
+    colorLabel: 'カラー',
+    saveTypeBtn: '保存',
+    allDayLabel: '終日 / 時間指定なし（例：休日、有給）',
+    startLabel: '開始：',
+    endLabel: '終了：',
+    allDayText: '終日',
+    todayBtn: '今日',
+    everyoneRoster: '全員のシフト',
+    userRosterSuffix: ' のシフト',
+    views: { month: '月', week: '週', day: '日', year: '年' },
+    weekdaysShort: ['日', '月', '火', '水', '木', '金', '土'],
+    scheduleFor: 'スケジュール：',
+    noShiftsDay: 'この日のシフトはありません。',
+    removeBtn: '削除',
+    selectedDateLabel: '選択中の日付',
+    rosteredShiftsLabel: '登録済みシフト',
+    noShiftsDate: 'この日にシフトはありません。',
+    tapToAddLabel: 'タップしてこの日にシフトを追加',
+    notePlaceholder: 'メモ（任意：交代、残業など）...',
+    hintCreateTypes: '先に上部の「+ シフト種別」からシフトを作成してください。',
+    confirmDeleteType: 'このシフト種別を削除しますか？カレンダー上の該当シフトも削除されます。',
+    loading: '読み込み中...',
+    locale: 'ja-JP',
+  },
+};
 
 const toYMD = (d: Date) => {
   const y = d.getFullYear();
@@ -44,13 +198,16 @@ const toYMD = (d: Date) => {
   return `${y}-${m}-${day}`;
 };
 
-const formatTime = (t: string | null) => (t ? t.slice(0, 5) : 'All Day');
+const formatTime = (t: string | null, allDayText: string) => (t ? t.slice(0, 5) : allDayText);
 
 export default function RosterCalendarPage() {
   const [me, setMe] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [shiftTypes, setShiftTypes] = useState<ShiftType[]>([]);
   const [entries, setEntries] = useState<RosterEntry[]>([]);
+
+  const [lang, setLang] = useState<Lang>('en');
+  const t = TRANSLATIONS[lang];
 
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
@@ -68,6 +225,18 @@ export default function RosterCalendarPage() {
 
   const [entryNotes, setEntryNotes] = useState('');
   const router = useRouter();
+
+  useEffect(() => {
+    const savedLang = localStorage.getItem('roster_lang') as Lang | null;
+    if (savedLang && TRANSLATIONS[savedLang]) {
+      setLang(savedLang);
+    }
+  }, []);
+
+  const handleLanguageChange = (newLang: Lang) => {
+    setLang(newLang);
+    localStorage.setItem('roster_lang', newLang);
+  };
 
   const loadAll = async () => {
     const [{ data: pData }, { data: stData }, { data: reData }] = await Promise.all([
@@ -147,7 +316,7 @@ export default function RosterCalendarPage() {
     await supabase.from('shift_types').insert({
       user_id: ownerId,
       name: typeName.trim(),
-      short_code: shortCode.trim().toUpperCase() || typeName.trim().slice(0, 3).toUpperCase(),
+      short_code: shortCode.trim().toUpperCase() || typeName.trim().slice(0, 8).toUpperCase(),
       start_time: isAllDay ? null : startTime,
       end_time: isAllDay ? null : endTime,
       color: typeColor,
@@ -158,7 +327,7 @@ export default function RosterCalendarPage() {
   };
 
   const handleDeleteShiftType = async (id: string) => {
-    if (!confirm('Delete this shift type? Any calendar days using it will also be removed.')) return;
+    if (!confirm(t.confirmDeleteType)) return;
     await supabase.from('shift_types').delete().eq('id', id);
   };
 
@@ -194,7 +363,7 @@ export default function RosterCalendarPage() {
     router.push('/login');
   };
 
-  if (!me) return <div className="p-8 text-center text-slate-500">Loading roster...</div>;
+  if (!me) return <div className="p-8 text-center text-slate-500">{t.loading}</div>;
 
   const selectedDayEntries = entriesByDate[selectedDate] || [];
 
@@ -203,28 +372,39 @@ export default function RosterCalendarPage() {
       <header className="bg-white border-b sticky top-0 z-20 px-4 py-3">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="font-bold text-lg text-slate-900">Shared Roster</h1>
+            <h1 className="font-bold text-lg text-slate-900">{t.appTitle}</h1>
             <p className="text-xs text-slate-500">
-              Signed in as <strong>{me.display_name}</strong>
+              {t.signedInAs} <strong>{me.display_name}</strong>
             </p>
           </div>
 
           <div className="flex items-center gap-2">
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => handleLanguageChange(e.target.value as Lang)}
+              className="border rounded-lg px-2 py-1.5 text-xs font-medium bg-slate-50"
+            >
+              <option value="en">EN</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+            </select>
+
             {canCreateShiftTypes && (
               <button
                 onClick={() => setShowTypeManager(!showTypeManager)}
                 className="text-xs sm:text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-blue-700"
               >
-                {showTypeManager ? 'Close Shift Types' : '+ Shift Types'}
+                {showTypeManager ? t.closeShiftTypesBtn : t.shiftTypesBtn}
               </button>
             )}
             {me.can_manage_users && (
               <Link href="/admin" className="text-xs sm:text-sm bg-slate-100 px-3 py-1.5 rounded-lg font-medium">
-                Users
+                {t.usersBtn}
               </Link>
             )}
             <button onClick={handleLogout} className="text-xs sm:text-sm text-slate-500 px-2 py-1.5">
-              Logout
+              {t.logoutBtn}
             </button>
           </div>
         </div>
@@ -233,11 +413,11 @@ export default function RosterCalendarPage() {
       <main className="max-w-5xl mx-auto p-4 space-y-4">
         {showTypeManager && canCreateShiftTypes && (
           <section className="bg-white p-4 rounded-2xl border shadow-sm space-y-4">
-            <h2 className="font-bold text-sm">Create Custom Shift Type</h2>
+            <h2 className="font-bold text-sm">{t.createShiftTypeTitle}</h2>
             <form onSubmit={handleCreateShiftType} className="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
               {me.can_manage_all_shifts && (
                 <div>
-                  <label className="block text-xs text-slate-500 mb-1">Person</label>
+                  <label className="block text-xs text-slate-500 mb-1">{t.personLabel}</label>
                   <select
                     value={targetOwnerId}
                     onChange={(e) => setTargetOwnerId(e.target.value)}
@@ -251,10 +431,10 @@ export default function RosterCalendarPage() {
               )}
 
               <div className="sm:col-span-2">
-                <label className="block text-xs text-slate-500 mb-1">Shift Name</label>
+                <label className="block text-xs text-slate-500 mb-1">{t.shiftNameLabel}</label>
                 <input
                   required
-                  placeholder="e.g. Morning, Night, RDO"
+                  placeholder={t.shiftNamePlaceholder}
                   value={typeName}
                   onChange={(e) => setTypeName(e.target.value)}
                   className="w-full border rounded-lg p-2 text-sm"
@@ -262,11 +442,11 @@ export default function RosterCalendarPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Short Code</label>
+                <label className="block text-xs text-slate-500 mb-1">{t.shortCodeLabel}</label>
                 <input
                   required
-                  maxLength={5}
-                  placeholder="e.g. M, N12"
+                  maxLength={15}
+                  placeholder={t.shortCodePlaceholder}
                   value={shortCode}
                   onChange={(e) => setShortCode(e.target.value)}
                   className="w-full border rounded-lg p-2 text-sm uppercase"
@@ -274,7 +454,7 @@ export default function RosterCalendarPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Color</label>
+                <label className="block text-xs text-slate-500 mb-1">{t.colorLabel}</label>
                 <input
                   type="color"
                   value={typeColor}
@@ -284,24 +464,24 @@ export default function RosterCalendarPage() {
               </div>
 
               <button type="submit" className="bg-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium">
-                Save Type
+                {t.saveTypeBtn}
               </button>
 
               <div className="sm:col-span-6 flex flex-wrap items-center gap-4 pt-1">
                 <label className="flex items-center gap-2 text-xs font-medium">
                   <input type="checkbox" checked={isAllDay} onChange={(e) => setIsAllDay(e.target.checked)} />
-                  All-Day / No Fixed Hours (e.g. Day Off, Leave)
+                  {t.allDayLabel}
                 </label>
                 {!isAllDay && (
                   <div className="flex items-center gap-2 text-xs">
-                    <span>Start:</span>
+                    <span>{t.startLabel}</span>
                     <input
                       type="time"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
                       className="border rounded p-1"
                     />
-                    <span>End:</span>
+                    <span>{t.endLabel}</span>
                     <input
                       type="time"
                       value={endTime}
@@ -324,7 +504,10 @@ export default function RosterCalendarPage() {
                   >
                     <span>
                       [{owner?.display_name}] {st.short_code} - {st.name} (
-                      {st.start_time ? `${formatTime(st.start_time)}-${formatTime(st.end_time)}` : 'All Day'})
+                      {st.start_time
+                        ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
+                        : t.allDayText}
+                      )
                     </span>
                     {canEditUserRoster(st.user_id) && (
                       <button onClick={() => handleDeleteShiftType(st.id)} className="ml-1 opacity-80 hover:opacity-100">
@@ -351,7 +534,7 @@ export default function RosterCalendarPage() {
               }}
               className="px-2.5 py-1 border rounded-lg text-xs font-medium hover:bg-slate-50"
             >
-              Today
+              {t.todayBtn}
             </button>
             <button onClick={() => stepDate(1)} className="px-2.5 py-1 border rounded-lg text-sm hover:bg-slate-50">
               →
@@ -360,13 +543,13 @@ export default function RosterCalendarPage() {
               {viewMode === 'year'
                 ? cursorDate.getFullYear()
                 : viewMode === 'day'
-                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString([], {
+                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
                     weekday: 'short',
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })
-                : cursorDate.toLocaleDateString([], { month: 'long', year: 'numeric' })}
+                : cursorDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
             </span>
           </div>
 
@@ -376,10 +559,11 @@ export default function RosterCalendarPage() {
               onChange={(e) => setFilterUserId(e.target.value)}
               className="border rounded-lg px-2.5 py-1 text-xs font-medium bg-slate-50"
             >
-              <option value="ALL">Everyone&apos;s Roster</option>
+              <option value="ALL">{t.everyoneRoster}</option>
               {profiles.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.display_name}&apos;s Roster
+                  {p.display_name}
+                  {t.userRosterSuffix}
                 </option>
               ))}
             </select>
@@ -389,11 +573,11 @@ export default function RosterCalendarPage() {
                 <button
                   key={mode}
                   onClick={() => setViewMode(mode)}
-                  className={`px-2.5 py-1 rounded-md capitalize ${
+                  className={`px-2.5 py-1 rounded-md ${
                     viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
                   }`}
                 >
-                  {mode}
+                  {t.views[mode]}
                 </button>
               ))}
             </div>
@@ -407,6 +591,7 @@ export default function RosterCalendarPage() {
                 cursorDate={cursorDate}
                 selectedDate={selectedDate}
                 entriesByDate={entriesByDate}
+                weekdaysShort={t.weekdaysShort}
                 onSelectDate={(ymd) => setSelectedDate(ymd)}
               />
             )}
@@ -416,6 +601,8 @@ export default function RosterCalendarPage() {
                 cursorDate={cursorDate}
                 selectedDate={selectedDate}
                 entriesByDate={entriesByDate}
+                locale={t.locale}
+                allDayText={t.allDayText}
                 onSelectDate={(ymd) => setSelectedDate(ymd)}
               />
             )}
@@ -423,15 +610,15 @@ export default function RosterCalendarPage() {
             {viewMode === 'day' && (
               <div className="space-y-3">
                 <h3 className="font-semibold text-sm text-slate-600">
-                  Schedule for{' '}
-                  {new Date(selectedDate + 'T00:00:00').toLocaleDateString([], {
+                  {t.scheduleFor}{' '}
+                  {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
                   })}
                 </h3>
                 {selectedDayEntries.length === 0 ? (
-                  <p className="text-sm text-slate-400 py-8 text-center">No shifts rostered on this day.</p>
+                  <p className="text-sm text-slate-400 py-8 text-center">{t.noShiftsDay}</p>
                 ) : (
                   selectedDayEntries.map((entry) => (
                     <div
@@ -446,8 +633,8 @@ export default function RosterCalendarPage() {
                         </p>
                         <p className="text-xs opacity-90">
                           {entry.shift_types?.start_time
-                            ? `${formatTime(entry.shift_types.start_time)} – ${formatTime(entry.shift_types.end_time)}`
-                            : 'All Day'}
+                            ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
+                            : t.allDayText}
                         </p>
                         {entry.notes && <p className="text-xs mt-1 bg-black/15 px-2 py-0.5 rounded">{entry.notes}</p>}
                       </div>
@@ -456,7 +643,7 @@ export default function RosterCalendarPage() {
                           onClick={() => handleRemoveEntry(entry.id)}
                           className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded"
                         >
-                          Remove
+                          {t.removeBtn}
                         </button>
                       )}
                     </div>
@@ -469,6 +656,7 @@ export default function RosterCalendarPage() {
               <YearGrid
                 year={cursorDate.getFullYear()}
                 entriesByDate={entriesByDate}
+                locale={t.locale}
                 onPickDay={(ymd) => {
                   setSelectedDate(ymd);
                   setCursorDate(new Date(ymd + 'T00:00:00'));
@@ -480,9 +668,9 @@ export default function RosterCalendarPage() {
 
           <aside className="bg-white p-4 rounded-2xl border space-y-4 h-fit">
             <div>
-              <p className="text-xs text-slate-500 uppercase font-semibold">Selected Date</p>
+              <p className="text-xs text-slate-500 uppercase font-semibold">{t.selectedDateLabel}</p>
               <h2 className="font-bold text-base">
-                {new Date(selectedDate + 'T00:00:00').toLocaleDateString([], {
+                {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'short',
@@ -492,9 +680,9 @@ export default function RosterCalendarPage() {
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-600">Rostered Shifts</p>
+              <p className="text-xs font-semibold text-slate-600">{t.rosteredShiftsLabel}</p>
               {selectedDayEntries.length === 0 && (
-                <p className="text-xs text-slate-400">No shifts on this date.</p>
+                <p className="text-xs text-slate-400">{t.noShiftsDate}</p>
               )}
               {selectedDayEntries.map((entry) => (
                 <div
@@ -504,11 +692,11 @@ export default function RosterCalendarPage() {
                 >
                   <div>
                     <span className="font-bold">{entry.profiles?.display_name}: </span>
-                    <span>{entry.shift_types?.name}</span>
+                    <span>{entry.shift_types?.name} ({entry.shift_types?.short_code})</span>
                     <div className="opacity-90 text-[11px]">
                       {entry.shift_types?.start_time
-                        ? `${formatTime(entry.shift_types.start_time)} – ${formatTime(entry.shift_types.end_time)}`
-                        : 'All Day'}
+                        ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
+                        : t.allDayText}
                       {entry.notes ? ` • ${entry.notes}` : ''}
                     </div>
                   </div>
@@ -517,7 +705,7 @@ export default function RosterCalendarPage() {
                       onClick={() => handleRemoveEntry(entry.id)}
                       className="bg-black/20 hover:bg-black/30 px-2 py-1 rounded text-[11px]"
                     >
-                      Remove
+                      {t.removeBtn}
                     </button>
                   )}
                 </div>
@@ -526,9 +714,9 @@ export default function RosterCalendarPage() {
 
             {assignableShiftTypes.length > 0 && (
               <div className="pt-3 border-t space-y-2">
-                <p className="text-xs font-semibold text-slate-600">Tap to Add Shift to This Day</p>
+                <p className="text-xs font-semibold text-slate-600">{t.tapToAddLabel}</p>
                 <input
-                  placeholder="Optional note (e.g. Swap, Overtime)..."
+                  placeholder={t.notePlaceholder}
                   value={entryNotes}
                   onChange={(e) => setEntryNotes(e.target.value)}
                   className="w-full border rounded-lg p-2 text-xs"
@@ -543,12 +731,14 @@ export default function RosterCalendarPage() {
                         className="p-2 rounded-xl text-white text-left text-xs font-medium shadow-sm hover:opacity-90 transition"
                         style={{ backgroundColor: st.color }}
                       >
-                        <div className="font-bold">
+                        <div className="font-bold truncate">
                           + {st.short_code} ({st.name})
                         </div>
                         <div className="text-[10px] opacity-90">
                           {me.can_manage_all_shifts ? `${owner?.display_name} • ` : ''}
-                          {st.start_time ? `${formatTime(st.start_time)}-${formatTime(st.end_time)}` : 'All Day'}
+                          {st.start_time
+                            ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
+                            : t.allDayText}
                         </div>
                       </button>
                     );
@@ -559,7 +749,7 @@ export default function RosterCalendarPage() {
 
             {canCreateShiftTypes && assignableShiftTypes.length === 0 && (
               <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg">
-                Click <strong>+ Shift Types</strong> at the top to create your colored shifts first.
+                {t.hintCreateTypes}
               </p>
             )}
           </aside>
@@ -573,11 +763,13 @@ function MonthGrid({
   cursorDate,
   selectedDate,
   entriesByDate,
+  weekdaysShort,
   onSelectDate,
 }: {
   cursorDate: Date;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
+  weekdaysShort: string[];
   onSelectDate: (ymd: string) => void;
 }) {
   const year = cursorDate.getFullYear();
@@ -594,7 +786,7 @@ function MonthGrid({
   return (
     <div>
       <div className="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 pb-2">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+        {weekdaysShort.map((d) => (
           <div key={d}>{d}</div>
         ))}
       </div>
@@ -644,11 +836,15 @@ function WeekGrid({
   cursorDate,
   selectedDate,
   entriesByDate,
+  locale,
+  allDayText,
   onSelectDate,
 }: {
   cursorDate: Date;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
+  locale: string;
+  allDayText: string;
   onSelectDate: (ymd: string) => void;
 }) {
   const startOfWeek = new Date(cursorDate);
@@ -675,7 +871,7 @@ function WeekGrid({
             }`}
           >
             <div className="text-xs font-bold text-slate-700 pb-1 border-b mb-1.5">
-              {d.toLocaleDateString([], { weekday: 'short', day: 'numeric' })}
+              {d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })}
             </div>
             <div className="space-y-1 w-full">
               {dayEntries.map((e) => (
@@ -688,7 +884,7 @@ function WeekGrid({
                     {e.profiles?.display_name} • {e.shift_types?.short_code}
                   </div>
                   <div className="opacity-90 text-[10px]">
-                    {e.shift_types?.start_time ? formatTime(e.shift_types.start_time) : 'All Day'}
+                    {e.shift_types?.start_time ? formatTime(e.shift_types.start_time, allDayText) : allDayText}
                   </div>
                 </div>
               ))}
@@ -703,10 +899,12 @@ function WeekGrid({
 function YearGrid({
   year,
   entriesByDate,
+  locale,
   onPickDay,
 }: {
   year: number;
   entriesByDate: Record<string, RosterEntry[]>;
+  locale: string;
   onPickDay: (ymd: string) => void;
 }) {
   const months = Array.from({ length: 12 }, (_, m) => m);
@@ -721,7 +919,7 @@ function YearGrid({
         return (
           <div key={month} className="border rounded-xl p-2">
             <p className="text-xs font-bold text-center mb-1">
-              {new Date(year, month, 1).toLocaleDateString([], { month: 'short' })}
+              {new Date(year, month, 1).toLocaleDateString(locale, { month: 'short' })}
             </p>
             <div className="grid grid-cols-7 gap-0.5 text-[9px] text-center">
               {cells.map((day, idx) => {
