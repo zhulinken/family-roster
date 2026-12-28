@@ -731,7 +731,7 @@ export default function RosterCalendarPage() {
   const selectedDayEntries = entriesByDate[selectedDate] || [];
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-slate-50 overflow-hidden select-none">
+    <div className="h-[100dvh] min-h-0 flex flex-col bg-white overflow-hidden select-none">
       <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
         <div className="w-full mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
