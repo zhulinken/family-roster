@@ -286,6 +286,7 @@ export default function RosterCalendarPage() {
   const handleLanguageChange = (newLang: Lang) => {
     setLang(newLang);
     localStorage.setItem('roster_lang', newLang);
+    if (me?.id) localStorage.setItem(`roster_lang_${me.id}`, newLang);
   };
 
   const tr = useCallback(
@@ -367,6 +368,8 @@ export default function RosterCalendarPage() {
         .single();
 
       if (!myProfile) return router.push('/login');
+      const personalLang = localStorage.getItem(`roster_lang_${session.user.id}`) as Lang | null;
+      if (personalLang && TRANSLATIONS[personalLang]) setLang(personalLang);
       setMe({
         ...myProfile,
         is_roster_public: myProfile.is_roster_public ?? true,
