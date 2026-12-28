@@ -47,8 +47,8 @@ const TRANSLATIONS: Record<
     closeBtn: string;
     usersBtn: string;
     logoutBtn: string;
-    privacyVisibleLabel: string;
-    privacyHiddenLabel: string;
+    privacyVisibleShort: string;
+    privacyHiddenShort: string;
     createShiftTypeTitle: string;
     editShiftTypeTitle: string;
     cancelEditBtn: string;
@@ -64,7 +64,6 @@ const TRANSLATIONS: Record<
     deleteBtn: string;
     deleteModeBtn: string;
     deleteModeActiveBtn: string;
-    deleteModeHint: string;
     allDayLabel: string;
     startLabel: string;
     endLabel: string;
@@ -76,10 +75,9 @@ const TRANSLATIONS: Record<
     scheduleFor: string;
     noShiftsDay: string;
     removeBtn: string;
+    detailsBtn: string;
     selectedDateLabel: string;
-    rosteredShiftsLabel: string;
     noShiftsDate: string;
-    placeHintActive: string;
     notePlaceholder: string;
     hintCreateTypes: string;
     confirmDeleteType: string;
@@ -88,13 +86,13 @@ const TRANSLATIONS: Record<
   }
 > = {
   en: {
-    appTitle: 'Shared Roster',
+    appTitle: 'Roster',
     shiftTypesBtn: '+ Shifts',
     closeBtn: 'Close',
     usersBtn: 'Users',
-    logoutBtn: 'Logout',
-    privacyVisibleLabel: 'My Roster: Visible to Others',
-    privacyHiddenLabel: 'My Roster: Hidden from Others',
+    logoutBtn: 'Exit',
+    privacyVisibleShort: 'Visible',
+    privacyHiddenShort: 'Hidden',
     createShiftTypeTitle: 'Create Shift Type',
     editShiftTypeTitle: 'Edit Shift Type',
     cancelEditBtn: 'Cancel',
@@ -108,38 +106,36 @@ const TRANSLATIONS: Record<
     updateTypeBtn: 'Update',
     editBtn: 'Edit',
     deleteBtn: 'Delete',
-    deleteModeBtn: 'Delete Shift',
-    deleteModeActiveBtn: 'Done Deleting',
-    deleteModeHint: 'Delete Mode ON: Tap a shift badge on any date to remove it.',
+    deleteModeBtn: 'Delete',
+    deleteModeActiveBtn: 'Done',
     allDayLabel: 'All-Day / No Fixed Hours',
     startLabel: 'Start:',
     endLabel: 'End:',
     allDayText: 'All Day',
     todayBtn: 'Today',
     showAllBtn: 'All',
-    views: { month: 'Month', week: 'Week', day: 'Day', year: 'Year' },
+    views: { month: 'M', week: 'W', day: 'D', year: 'Y' },
     weekdaysShort: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
     scheduleFor: 'Schedule for',
-    noShiftsDay: 'No shifts rostered on this day.',
+    noShiftsDay: 'No shifts on this day.',
     removeBtn: 'Remove',
+    detailsBtn: 'Details',
     selectedDateLabel: 'Selected Date',
-    rosteredShiftsLabel: 'Shifts on Selected Date',
     noShiftsDate: 'No shifts on this date.',
-    placeHintActive: 'Place Mode ON: Tap any day block to add this shift.',
-    notePlaceholder: 'Note (optional)...',
-    hintCreateTypes: 'Tap "+ Shifts" above to create your color-coded shift types first.',
+    notePlaceholder: 'Optional note...',
+    hintCreateTypes: 'Tap "+ Shifts" to create shift types.',
     confirmDeleteType: 'Delete this shift type? Calendar shifts using it will also be removed.',
     loading: 'Loading...',
     locale: 'en-AU',
   },
   zh: {
-    appTitle: '共享排班',
+    appTitle: '排班表',
     shiftTypesBtn: '+ 班次',
     closeBtn: '关闭',
     usersBtn: '用户',
     logoutBtn: '退出',
-    privacyVisibleLabel: '我的排班：对他人可见',
-    privacyHiddenLabel: '我的排班：已对他人隐藏',
+    privacyVisibleShort: '已公开',
+    privacyHiddenShort: '已隐藏',
     createShiftTypeTitle: '创建班次类型',
     editShiftTypeTitle: '编辑班次类型',
     cancelEditBtn: '取消',
@@ -154,8 +150,7 @@ const TRANSLATIONS: Record<
     editBtn: '编辑',
     deleteBtn: '删除',
     deleteModeBtn: '删除排班',
-    deleteModeActiveBtn: '完成删除',
-    deleteModeHint: '删除模式已开启：直接点击日历日期中的某个班次即可删除。',
+    deleteModeActiveBtn: '完成',
     allDayLabel: '全天 / 无固定时间',
     startLabel: '开始：',
     endLabel: '结束：',
@@ -167,24 +162,23 @@ const TRANSLATIONS: Record<
     scheduleFor: '排班详情：',
     noShiftsDay: '当天暂无排班。',
     removeBtn: '移除',
+    detailsBtn: '详情',
     selectedDateLabel: '已选日期',
-    rosteredShiftsLabel: '已选日期班次',
     noShiftsDate: '此日期暂无班次。',
-    placeHintActive: '排班模式已开启：点击任意日期格子即可放置该班次。',
     notePlaceholder: '备注（可选）...',
-    hintCreateTypes: '请先点击上方“+ 班次”创建彩色班次类型。',
+    hintCreateTypes: '请先点击“+ 班次”创建彩色班次类型。',
     confirmDeleteType: '确定删除此班次类型？日历中使用该班次的记录也会删除。',
     loading: '加载中...',
     locale: 'zh-CN',
   },
   ja: {
-    appTitle: '共有シフト',
+    appTitle: 'シフト',
     shiftTypesBtn: '+ シフト',
     closeBtn: '閉じる',
     usersBtn: 'ユーザー',
-    logoutBtn: 'ログアウト',
-    privacyVisibleLabel: '自分のシフト：公開中',
-    privacyHiddenLabel: '自分のシフト：非公開',
+    logoutBtn: '終了',
+    privacyVisibleShort: '公開中',
+    privacyHiddenShort: '非公開',
     createShiftTypeTitle: 'シフト種別の作成',
     editShiftTypeTitle: 'シフト種別の編集',
     cancelEditBtn: 'キャンセル',
@@ -198,9 +192,8 @@ const TRANSLATIONS: Record<
     updateTypeBtn: '更新',
     editBtn: '編集',
     deleteBtn: '削除',
-    deleteModeBtn: 'シフト削除',
-    deleteModeActiveBtn: '削除完了',
-    deleteModeHint: '削除モード：カレンダー上のシフトをタップすると削除されます。',
+    deleteModeBtn: '削除',
+    deleteModeActiveBtn: '完了',
     allDayLabel: '終日 / 時間指定なし',
     startLabel: '開始：',
     endLabel: '終了：',
@@ -212,12 +205,11 @@ const TRANSLATIONS: Record<
     scheduleFor: 'スケジュール：',
     noShiftsDay: 'この日のシフトはありません。',
     removeBtn: '削除',
+    detailsBtn: '詳細',
     selectedDateLabel: '選択中の日付',
-    rosteredShiftsLabel: '選択日のシフト',
     noShiftsDate: 'この日にシフトはありません。',
-    placeHintActive: '配置モード：日付マスをタップしてシフトを配置します。',
     notePlaceholder: 'メモ（任意）...',
-    hintCreateTypes: '先に上の「+ シフト」からシフト種別を作成してください。',
+    hintCreateTypes: '先に「+ シフト」からシフト種別を作成してください。',
     confirmDeleteType: 'このシフト種別を削除しますか？関連する予定も削除されます。',
     loading: '読み込み中...',
     locale: 'ja-JP',
@@ -261,15 +253,22 @@ export default function RosterCalendarPage() {
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
 
-  // Multi-user visibility filter on calendar
   const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
-
-  // Active placement brush OR Delete mode
   const [activeShiftTypeId, setActiveShiftTypeId] = useState<string | null>(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
 
-  // Shift Type Create/Edit Drawer
+  // Modal / Drawer toggles so main screen never overflows vertically
   const [showTypeManager, setShowTypeManager] = useState(false);
+  const [showDayModal, setShowDayModal] = useState(false);
+
+  // Hover tooltip state for PC mouse hover
+  const [hoveredShift, setHoveredShift] = useState<{
+    entry: RosterEntry;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  // Shift Type Create/Edit Form State
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [targetOwnerId, setTargetOwnerId] = useState('');
   const [typeName, setTypeName] = useState('');
@@ -408,7 +407,6 @@ export default function RosterCalendarPage() {
     return me.can_manage_own_shifts && me.id === ownerId;
   };
 
-  // Toggle whether OTHER users can see my roster
   const handleToggleMyRosterPrivacy = async () => {
     if (!me) return;
     const nextValue = !(me.is_roster_public ?? true);
@@ -432,7 +430,6 @@ export default function RosterCalendarPage() {
     [assignableShiftTypes, activeShiftTypeId]
   );
 
-  // Enforce both user-level privacy (is_roster_public) AND viewer's show/hide toggle
   const visibleEntries = useMemo(() => {
     if (!me) return [];
     const publicMap = new Map(profiles.map((p) => [p.id, p.is_roster_public ?? true]));
@@ -563,8 +560,12 @@ export default function RosterCalendarPage() {
         setCursorDate(new Date(picked.getFullYear(), picked.getMonth(), 1));
       }
     }
-    if (!isDeleteMode && activeShiftType) {
+    if (isDeleteMode) return;
+    if (activeShiftType) {
       await placeShiftOnDate(activeShiftType, ymd);
+    } else {
+      // Open compact details popup when tapping a day without an active brush
+      setShowDayModal(true);
     }
   };
 
@@ -572,6 +573,7 @@ export default function RosterCalendarPage() {
     if (!isDeleteMode) return;
     e.stopPropagation();
     if (!canEditUserRoster(entry.user_id)) return;
+    setHoveredShift(null);
     await supabase.from('roster_entries').delete().eq('id', entry.id);
     await loadAll(false);
   };
@@ -603,96 +605,354 @@ export default function RosterCalendarPage() {
   const selectedDayEntries = entriesByDate[selectedDate] || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-10">
-      {/* Ultra-Compact Header Bar so Mobile Fits Full Calendar Month */}
-      <header className="bg-white border-b sticky top-0 z-20 px-2 sm:px-4 py-1.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5">
-          <div className="flex items-center gap-2">
-            <h1 className="font-bold text-sm sm:text-base text-slate-900">{t.appTitle}</h1>
-            <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full font-semibold">
-              {me.display_name}
-            </span>
-          </div>
+    /* Locked strictly to 100dvh on mobile & desktop so zero page scrolling is needed */
+    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-slate-50">
+      {/* Row 1: Single-line Ultra-Compact Header */}
+      <header className="bg-white border-b px-1.5 sm:px-4 py-1 shrink-0 flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h1 className="font-bold text-xs sm:text-base text-slate-900 truncate">{t.appTitle}</h1>
+          <span className="text-[10px] sm:text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold truncate">
+            {me.display_name}
+          </span>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-            {/* Control Visibility of MY Roster to Others */}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            onClick={handleToggleMyRosterPrivacy}
+            title="Toggle visibility of your roster to others"
+            className={`px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-semibold border ${
+              me.is_roster_public
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-800 border-amber-300'
+            }`}
+          >
+            {me.is_roster_public ? `👁 ${t.privacyVisibleShort}` : `🙈 ${t.privacyHiddenShort}`}
+          </button>
+
+          <select
+            aria-label="Language"
+            value={lang}
+            onChange={(e) => handleLanguageChange(e.target.value as Lang)}
+            className="border rounded px-1 py-0.5 text-[10px] sm:text-xs font-medium bg-slate-50"
+          >
+            <option value="en">EN</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+          </select>
+
+          {canCreateShiftTypes && (
             <button
-              onClick={handleToggleMyRosterPrivacy}
-              title="Toggle whether other users can see your shifts"
-              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition ${
-                me.is_roster_public
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-300'
-              }`}
+              onClick={() => {
+                if (showTypeManager) resetTypeForm();
+                setShowTypeManager(!showTypeManager);
+              }}
+              className="text-[10px] sm:text-xs bg-blue-600 text-white px-2 py-0.5 sm:py-1 rounded font-semibold hover:bg-blue-700"
             >
-              {me.is_roster_public ? `👁 ${t.privacyVisibleLabel}` : `🙈 ${t.privacyHiddenLabel}`}
+              {t.shiftTypesBtn}
             </button>
+          )}
 
-            <select
-              aria-label="Language"
-              value={lang}
-              onChange={(e) => handleLanguageChange(e.target.value as Lang)}
-              className="border rounded-lg px-1.5 py-1 text-[11px] font-medium bg-slate-50"
-            >
-              <option value="en">EN</option>
-              <option value="zh">中文</option>
-              <option value="ja">日本語</option>
-            </select>
+          {me.can_manage_users && (
+            <Link href="/admin" className="text-[10px] sm:text-xs bg-slate-100 px-1.5 py-0.5 sm:py-1 rounded font-medium">
+              {t.usersBtn}
+            </Link>
+          )}
 
-            {canCreateShiftTypes && (
-              <button
-                onClick={() => {
-                  if (showTypeManager) resetTypeForm();
-                  setShowTypeManager(!showTypeManager);
-                }}
-                className="text-[11px] sm:text-xs bg-blue-600 text-white px-2.5 py-1 rounded-lg font-medium hover:bg-blue-700"
-              >
-                {showTypeManager ? t.closeBtn : t.shiftTypesBtn}
-              </button>
-            )}
-
-            {me.can_manage_users && (
-              <Link href="/admin" className="text-[11px] sm:text-xs bg-slate-100 px-2 py-1 rounded-lg font-medium">
-                {t.usersBtn}
-              </Link>
-            )}
-
-            <button onClick={handleLogout} className="text-[11px] sm:text-xs text-slate-500 px-1.5 py-1">
-              {t.logoutBtn}
-            </button>
-          </div>
+          <button onClick={handleLogout} className="text-[10px] sm:text-xs text-slate-500 px-1 py-0.5">
+            {t.logoutBtn}
+          </button>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-1 sm:px-4 pt-1.5 space-y-1.5">
-        {/* Shift Type Builder / Editor Drawer */}
-        {showTypeManager && canCreateShiftTypes && (
-          <section className="bg-white p-3 rounded-xl border shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xs sm:text-sm">
+      {/* Row 2: Horizontal Scrollable Shift Brush + Delete Mode Bar */}
+      {canCreateShiftTypes && (
+        <div className="bg-white border-b px-1.5 sm:px-4 py-1 shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {assignableShiftTypes.map((st) => {
+            const owner = profiles.find((p) => p.id === st.user_id);
+            const isSelectedBrush = !isDeleteMode && activeShiftTypeId === st.id;
+            return (
+              <button
+                key={st.id}
+                onClick={() => {
+                  setIsDeleteMode(false);
+                  setActiveShiftTypeId(isSelectedBrush ? null : st.id);
+                }}
+                className={`px-2 py-0.5 sm:py-1 rounded text-white text-[11px] sm:text-xs font-bold shrink-0 transition ${
+                  isSelectedBrush
+                    ? 'ring-2 ring-offset-1 ring-slate-900 scale-[1.03]'
+                    : 'opacity-90 hover:opacity-100'
+                }`}
+                style={{ backgroundColor: st.color }}
+              >
+                {me.can_manage_all_shifts ? `${owner?.display_name}: ` : ''}
+                {tr(st.short_code)}
+              </button>
+            );
+          })}
+
+          <button
+            onClick={() => {
+              const next = !isDeleteMode;
+              setIsDeleteMode(next);
+              if (next) setActiveShiftTypeId(null);
+            }}
+            className={`px-2 py-0.5 sm:py-1 rounded text-[11px] sm:text-xs font-bold shrink-0 border transition ${
+              isDeleteMode
+                ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-200'
+                : 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
+            }`}
+          >
+            🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+          </button>
+
+          {assignableShiftTypes.length === 0 && (
+            <span className="text-[11px] text-amber-700 truncate">{t.hintCreateTypes}</span>
+          )}
+        </div>
+      )}
+
+      {/* Row 3: Single-Line Date Nav + User Layer Toggles + View Switcher */}
+      <div className="bg-white border-b px-1.5 sm:px-4 py-1 shrink-0 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <button onClick={() => stepDate(-1)} className="px-1.5 py-0.5 border rounded text-[11px] hover:bg-slate-50">
+            ←
+          </button>
+          <button
+            onClick={() => {
+              const now = new Date();
+              setCursorDate(now);
+              setSelectedDate(toYMD(now));
+            }}
+            className="px-1.5 py-0.5 border rounded text-[10px] font-medium hover:bg-slate-50"
+          >
+            {t.todayBtn}
+          </button>
+          <button onClick={() => stepDate(1)} className="px-1.5 py-0.5 border rounded text-[11px] hover:bg-slate-50">
+            →
+          </button>
+          <span className="font-bold text-xs sm:text-sm ml-1">
+            {viewMode === 'year'
+              ? cursorDate.getFullYear()
+              : viewMode === 'day'
+              ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
+                  day: 'numeric',
+                  month: 'short',
+                })
+              : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
+          </span>
+        </div>
+
+        {/* User Visibility Chips */}
+        <div className="flex items-center gap-1 shrink-0">
+          {visibleProfiles.map((p) => {
+            const active = visibleUserIds.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                onClick={() => toggleUserVisibility(p.id)}
+                className={`px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-semibold border flex items-center gap-1 ${
+                  active
+                    ? 'bg-blue-50 text-blue-800 border-blue-300'
+                    : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
+                }`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: active ? p.color : '#cbd5e1' }}
+                />
+                {p.display_name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* View Mode Switcher + Selected Day Details Button */}
+        <div className="flex items-center gap-1 shrink-0">
+          <div className="flex bg-slate-100 p-0.5 rounded text-[10px] sm:text-xs font-bold">
+            {(['month', 'week', 'day', 'year'] as ViewMode[]).map((mode) => (
+              <button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                className={`px-1.5 py-0.5 rounded ${
+                  viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
+                }`}
+              >
+                {t.views[mode]}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setShowDayModal(true)}
+            className="px-1.5 py-0.5 rounded border text-[10px] sm:text-xs font-semibold bg-slate-50 hover:bg-slate-100"
+          >
+            {t.detailsBtn}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Calendar Container: Fills 100% of remaining viewport height & full width */}
+      <main className="flex-1 min-h-0 w-full max-w-7xl mx-auto p-0.5 sm:p-2 flex flex-col">
+        <div className="flex-1 min-h-0 w-full bg-white rounded-lg sm:rounded-xl border p-0.5 sm:p-2 flex flex-col">
+          {viewMode === 'month' && (
+            <MonthGrid
+              cursorDate={cursorDate}
+              selectedDate={selectedDate}
+              entriesByDate={entriesByDate}
+              weekdaysShort={t.weekdaysShort}
+              isPaintMode={!!activeShiftType}
+              isDeleteMode={isDeleteMode}
+              canEditUserRoster={canEditUserRoster}
+              tr={tr}
+              onSelectDate={(ymd) => handleDayBlockClick(ymd, true)}
+              onDeleteEntry={handleShiftBadgeClick}
+              onHoverShift={setHoveredShift}
+            />
+          )}
+
+          {viewMode === 'week' && (
+            <WeekGrid
+              cursorDate={cursorDate}
+              selectedDate={selectedDate}
+              entriesByDate={entriesByDate}
+              locale={t.locale}
+              isPaintMode={!!activeShiftType}
+              isDeleteMode={isDeleteMode}
+              canEditUserRoster={canEditUserRoster}
+              tr={tr}
+              onSelectDate={(ymd) => handleDayBlockClick(ymd, false)}
+              onDeleteEntry={handleShiftBadgeClick}
+              onHoverShift={setHoveredShift}
+            />
+          )}
+
+          {viewMode === 'day' && (
+            <div className="flex-1 overflow-y-auto space-y-2 p-2">
+              <h3 className="font-semibold text-xs sm:text-sm text-slate-600">
+                {t.scheduleFor}{' '}
+                {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </h3>
+              {selectedDayEntries.length === 0 ? (
+                <p className="text-xs text-slate-400 py-8 text-center">{t.noShiftsDay}</p>
+              ) : (
+                selectedDayEntries.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="p-3 rounded-xl text-white flex justify-between items-center"
+                    style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
+                  >
+                    <div>
+                      <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
+                      <p className="font-bold text-sm">
+                        {tr(entry.shift_types?.short_code)} — {tr(entry.shift_types?.name)}
+                      </p>
+                      <p className="text-xs opacity-90">
+                        {entry.shift_types?.start_time
+                          ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
+                          : t.allDayText}
+                      </p>
+                      {entry.notes && (
+                        <p className="text-xs mt-1 bg-black/20 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
+                      )}
+                    </div>
+                    {canEditUserRoster(entry.user_id) && (
+                      <button
+                        onClick={() => handleRemoveEntry(entry.id)}
+                        className="text-xs bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-lg"
+                      >
+                        {t.removeBtn}
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {viewMode === 'year' && (
+            <div className="flex-1 overflow-y-auto">
+              <YearGrid
+                year={cursorDate.getFullYear()}
+                entriesByDate={entriesByDate}
+                locale={t.locale}
+                onPickDay={(ymd) => {
+                  setSelectedDate(ymd);
+                  setCursorDate(new Date(ymd + 'T00:00:00'));
+                  setViewMode('day');
+                }}
+              />
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Mouse Hover Floating Tooltip for Shift Details */}
+      {hoveredShift && (
+        <div
+          className="fixed z-50 pointer-events-none bg-slate-900/95 text-white rounded-xl px-3 py-2 shadow-xl text-xs max-w-[240px] border border-white/15"
+          style={{
+            left: Math.min(hoveredShift.x + 12, typeof window !== 'undefined' ? window.innerWidth - 250 : hoveredShift.x),
+            top: Math.max(hoveredShift.y - 85, 8),
+          }}
+        >
+          <div className="flex items-center gap-1.5 font-bold text-sm">
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: hoveredShift.entry.shift_types?.color || '#3b82f6' }}
+            />
+            <span>{hoveredShift.entry.profiles?.display_name}</span>
+          </div>
+          <div className="font-semibold mt-0.5">
+            {tr(hoveredShift.entry.shift_types?.short_code)} — {tr(hoveredShift.entry.shift_types?.name)}
+          </div>
+          <div className="text-slate-300 text-[11px] mt-0.5">
+            {hoveredShift.entry.shift_types?.start_time
+              ? `${formatTime(hoveredShift.entry.shift_types.start_time, t.allDayText)} – ${formatTime(
+                  hoveredShift.entry.shift_types.end_time,
+                  t.allDayText
+                )}`
+              : t.allDayText}
+          </div>
+          {hoveredShift.entry.notes && (
+            <div className="text-amber-300 text-[11px] mt-0.5">
+              {tr(hoveredShift.entry.notes)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal Overlay: Shift Type Creator/Editor */}
+      {showTypeManager && canCreateShiftTypes && (
+        <div className="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-3">
+          <div className="bg-white w-full max-w-lg rounded-2xl p-4 shadow-xl max-h-[90dvh] overflow-y-auto space-y-3">
+            <div className="flex items-center justify-between border-b pb-2">
+              <h2 className="font-bold text-sm">
                 {editingTypeId ? t.editShiftTypeTitle : t.createShiftTypeTitle}
               </h2>
-              {editingTypeId && (
-                <button
-                  type="button"
-                  onClick={resetTypeForm}
-                  className="text-xs text-slate-500 hover:text-slate-800 underline"
-                >
-                  {t.cancelEditBtn}
-                </button>
-              )}
+              <button
+                onClick={() => {
+                  resetTypeForm();
+                  setShowTypeManager(false);
+                }}
+                className="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-medium"
+              >
+                {t.closeBtn}
+              </button>
             </div>
 
             {typeError && <p className="text-xs text-red-600 bg-red-50 p-2 rounded">{typeError}</p>}
 
-            <form onSubmit={handleSaveShiftType} className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-end">
+            <form onSubmit={handleSaveShiftType} className="grid grid-cols-2 gap-2.5 items-end">
               {me.can_manage_all_shifts && (
-                <div>
+                <div className="col-span-2">
                   <label className="block text-[11px] text-slate-500 mb-0.5">{t.personLabel}</label>
                   <select
                     value={targetOwnerId}
                     onChange={(e) => setTargetOwnerId(e.target.value)}
-                    className="w-full border rounded-lg p-1.5 text-xs"
+                    className="w-full border rounded-lg p-2 text-xs"
                   >
                     {profiles.map((p) => (
                       <option key={p.id} value={p.id}>{p.display_name}</option>
@@ -701,14 +961,14 @@ export default function RosterCalendarPage() {
                 </div>
               )}
 
-              <div className="sm:col-span-2">
+              <div>
                 <label className="block text-[11px] text-slate-500 mb-0.5">{t.shiftNameLabel}</label>
                 <input
                   required
                   placeholder={t.shiftNamePlaceholder}
                   value={typeName}
                   onChange={(e) => setTypeName(e.target.value)}
-                  className="w-full border rounded-lg p-1.5 text-xs"
+                  className="w-full border rounded-lg p-2 text-xs"
                 />
               </div>
 
@@ -720,7 +980,7 @@ export default function RosterCalendarPage() {
                   placeholder={t.shortCodePlaceholder}
                   value={shortCode}
                   onChange={(e) => setShortCode(e.target.value)}
-                  className="w-full border rounded-lg p-1.5 text-xs uppercase"
+                  className="w-full border rounded-lg p-2 text-xs uppercase"
                 />
               </div>
 
@@ -730,15 +990,26 @@ export default function RosterCalendarPage() {
                   type="color"
                   value={typeColor}
                   onChange={(e) => setTypeColor(e.target.value)}
-                  className="w-full h-8 border rounded-lg cursor-pointer"
+                  className="w-full h-9 border rounded-lg cursor-pointer"
                 />
               </div>
 
-              <button type="submit" className="bg-blue-600 text-white py-1.5 px-3 rounded-lg text-xs font-medium">
-                {editingTypeId ? t.updateTypeBtn : t.saveTypeBtn}
-              </button>
+              <div className="flex gap-1.5">
+                <button type="submit" className="flex-1 bg-blue-600 text-white py-2 px-3 rounded-lg text-xs font-semibold">
+                  {editingTypeId ? t.updateTypeBtn : t.saveTypeBtn}
+                </button>
+                {editingTypeId && (
+                  <button
+                    type="button"
+                    onClick={resetTypeForm}
+                    className="border px-2.5 py-2 rounded-lg text-xs"
+                  >
+                    {t.cancelEditBtn}
+                  </button>
+                )}
+              </div>
 
-              <div className="col-span-2 sm:col-span-6 flex flex-wrap items-center gap-3 pt-1">
+              <div className="col-span-2 flex flex-wrap items-center gap-3 pt-1">
                 <label className="flex items-center gap-1.5 text-xs font-medium">
                   <input type="checkbox" checked={isAllDay} onChange={(e) => setIsAllDay(e.target.checked)} />
                   {t.allDayLabel}
@@ -771,9 +1042,7 @@ export default function RosterCalendarPage() {
                 return (
                   <div
                     key={st.id}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-white font-medium ${
-                      editingTypeId === st.id ? 'ring-2 ring-offset-1 ring-blue-600' : ''
-                    }`}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-white font-medium"
                     style={{ backgroundColor: st.color }}
                   >
                     <span>
@@ -805,287 +1074,57 @@ export default function RosterCalendarPage() {
                 );
               })}
             </div>
-          </section>
-        )}
+          </div>
+        </div>
+      )}
 
-        {/* Compact Quick-Place Palette + "Delete Shift" Mode Button */}
-        {canCreateShiftTypes && (
-          <section className="bg-white px-2.5 py-1.5 rounded-xl border flex items-center gap-1.5 overflow-x-auto">
-            {assignableShiftTypes.map((st) => {
-              const owner = profiles.find((p) => p.id === st.user_id);
-              const isSelectedBrush = !isDeleteMode && activeShiftTypeId === st.id;
-              return (
-                <button
-                  key={st.id}
-                  onClick={() => {
-                    setIsDeleteMode(false);
-                    setActiveShiftTypeId(isSelectedBrush ? null : st.id);
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-white text-xs font-bold shrink-0 transition ${
-                    isSelectedBrush
-                      ? 'ring-2 ring-offset-1 ring-slate-900 scale-[1.03]'
-                      : 'opacity-90 hover:opacity-100'
-                  }`}
-                  style={{ backgroundColor: st.color }}
-                >
-                  {me.can_manage_all_shifts ? `${owner?.display_name}: ` : ''}
-                  {tr(st.short_code)}
-                </button>
-              );
-            })}
-
-            {/* Tap-to-Delete Shift Mode Toggle */}
-            <button
-              onClick={() => {
-                const next = !isDeleteMode;
-                setIsDeleteMode(next);
-                if (next) setActiveShiftTypeId(null);
-              }}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 border transition ${
-                isDeleteMode
-                  ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-200'
-                  : 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
-              }`}
-            >
-              🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
-            </button>
-
-            {assignableShiftTypes.length === 0 && (
-              <span className="text-xs text-amber-700">{t.hintCreateTypes}</span>
-            )}
-          </section>
-        )}
-
-        {/* Active Mode Banner (Only appears when placing or deleting) */}
-        {(isDeleteMode || activeShiftType) && (
+      {/* Modal Overlay: Selected Day Shift Details & Notes */}
+      {showDayModal && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-3"
+          onClick={() => setShowDayModal(false)}
+        >
           <div
-            className={`px-3 py-1 rounded-lg text-[11px] font-semibold flex items-center justify-between ${
-              isDeleteMode ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'
-            }`}
+            className="bg-white w-full max-w-md rounded-2xl p-4 shadow-xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
           >
-            <span>{isDeleteMode ? t.deleteModeHint : t.placeHintActive}</span>
-            <button
-              onClick={() => {
-                setIsDeleteMode(false);
-                setActiveShiftTypeId(null);
-              }}
-              className="underline ml-2 text-[11px]"
-            >
-              {t.closeBtn}
-            </button>
-          </div>
-        )}
-
-        {/* Compact Calendar Navigation, User Layer Toggles & View Switcher */}
-        <section className="bg-white px-2.5 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-1.5">
-          {/* Date Controls */}
-          <div className="flex items-center gap-1">
-            <button onClick={() => stepDate(-1)} className="px-2 py-0.5 border rounded text-xs hover:bg-slate-50">
-              ←
-            </button>
-            <button
-              onClick={() => {
-                const now = new Date();
-                setCursorDate(now);
-                setSelectedDate(toYMD(now));
-              }}
-              className="px-2 py-0.5 border rounded text-[11px] font-medium hover:bg-slate-50"
-            >
-              {t.todayBtn}
-            </button>
-            <button onClick={() => stepDate(1)} className="px-2 py-0.5 border rounded text-xs hover:bg-slate-50">
-              →
-            </button>
-            <span className="font-bold text-xs sm:text-sm ml-1">
-              {viewMode === 'year'
-                ? cursorDate.getFullYear()
-                : viewMode === 'day'
-                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                  })
-                : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
-            </span>
-          </div>
-
-          {/* Show/Hide Other Users' Shifts */}
-          <div className="flex items-center gap-1 overflow-x-auto">
-            <button
-              onClick={() => setVisibleUserIds(visibleProfiles.map((p) => p.id))}
-              className={`px-1.5 py-0.5 rounded text-[11px] font-medium border ${
-                visibleUserIds.length === visibleProfiles.length
-                  ? 'bg-slate-800 text-white border-slate-800'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              {t.showAllBtn}
-            </button>
-            {visibleProfiles.map((p) => {
-              const active = visibleUserIds.includes(p.id);
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => toggleUserVisibility(p.id)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-semibold border flex items-center gap-1 ${
-                    active
-                      ? 'bg-blue-50 text-blue-800 border-blue-300'
-                      : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                  }`}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: active ? p.color : '#cbd5e1' }}
-                  />
-                  {p.display_name}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Month / Week / Day / Year Switcher */}
-          <div className="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-medium">
-            {(['month', 'week', 'day', 'year'] as ViewMode[]).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`px-2 py-0.5 rounded ${
-                  viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
-                }`}
-              >
-                {t.views[mode]}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Full-Viewport Calendar Area + Selected Day Details Below */}
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-3">
-          <div className="xl:col-span-3 bg-white p-1 sm:p-3 rounded-xl border">
-            {viewMode === 'month' && (
-              <MonthGrid
-                cursorDate={cursorDate}
-                selectedDate={selectedDate}
-                entriesByDate={entriesByDate}
-                weekdaysShort={t.weekdaysShort}
-                isPaintMode={!!activeShiftType}
-                isDeleteMode={isDeleteMode}
-                canEditUserRoster={canEditUserRoster}
-                tr={tr}
-                onSelectDate={(ymd) => handleDayBlockClick(ymd, true)}
-                onDeleteEntry={handleShiftBadgeClick}
-              />
-            )}
-
-            {viewMode === 'week' && (
-              <WeekGrid
-                cursorDate={cursorDate}
-                selectedDate={selectedDate}
-                entriesByDate={entriesByDate}
-                locale={t.locale}
-                allDayText={t.allDayText}
-                isPaintMode={!!activeShiftType}
-                isDeleteMode={isDeleteMode}
-                canEditUserRoster={canEditUserRoster}
-                tr={tr}
-                onSelectDate={(ymd) => handleDayBlockClick(ymd, false)}
-                onDeleteEntry={handleShiftBadgeClick}
-              />
-            )}
-
-            {viewMode === 'day' && (
-              <div className="space-y-2 p-2">
-                <h3 className="font-semibold text-xs sm:text-sm text-slate-600">
-                  {t.scheduleFor}{' '}
-                  {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                </h3>
-                {selectedDayEntries.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-8 text-center">{t.noShiftsDay}</p>
-                ) : (
-                  selectedDayEntries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="p-3 rounded-xl text-white flex justify-between items-center"
-                      style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                    >
-                      <div>
-                        <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
-                        <p className="font-bold text-sm">
-                          {tr(entry.shift_types?.short_code)} — {tr(entry.shift_types?.name)}
-                        </p>
-                        <p className="text-xs opacity-90">
-                          {entry.shift_types?.start_time
-                            ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
-                            : t.allDayText}
-                        </p>
-                        {entry.notes && (
-                          <p className="text-xs mt-1 bg-black/20 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
-                        )}
-                      </div>
-                      {canEditUserRoster(entry.user_id) && (
-                        <button
-                          onClick={() => handleRemoveEntry(entry.id)}
-                          className="text-xs bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-lg"
-                        >
-                          {t.removeBtn}
-                        </button>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {viewMode === 'year' && (
-              <YearGrid
-                year={cursorDate.getFullYear()}
-                entriesByDate={entriesByDate}
-                locale={t.locale}
-                onPickDay={(ymd) => {
-                  setSelectedDate(ymd);
-                  setCursorDate(new Date(ymd + 'T00:00:00'));
-                  setViewMode('day');
-                }}
-              />
-            )}
-          </div>
-
-          {/* Selected Day Details Card (Below calendar on mobile, right side on desktop) */}
-          <aside className="bg-white p-3 rounded-xl border space-y-2 h-fit">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between border-b pb-2">
               <div>
                 <p className="text-[10px] text-slate-500 uppercase font-semibold">{t.selectedDateLabel}</p>
                 <h2 className="font-bold text-sm">
                   {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
-                    weekday: 'short',
+                    weekday: 'long',
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })}
                 </h2>
               </div>
-              {canCreateShiftTypes && (
-                <input
-                  placeholder={t.notePlaceholder}
-                  value={entryNotes}
-                  onChange={(e) => setEntryNotes(e.target.value)}
-                  className="border rounded-lg px-2 py-1 text-xs w-36 sm:w-44"
-                />
-              )}
+              <button
+                onClick={() => setShowDayModal(false)}
+                className="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-medium"
+              >
+                {t.closeBtn}
+              </button>
             </div>
 
-            <div className="space-y-1.5">
+            {canCreateShiftTypes && (
+              <input
+                placeholder={t.notePlaceholder}
+                value={entryNotes}
+                onChange={(e) => setEntryNotes(e.target.value)}
+                className="w-full border rounded-lg px-2.5 py-1.5 text-xs"
+              />
+            )}
+
+            <div className="space-y-1.5 max-h-[50dvh] overflow-y-auto">
               {selectedDayEntries.length === 0 && (
-                <p className="text-xs text-slate-400">{t.noShiftsDate}</p>
+                <p className="text-xs text-slate-400 py-4 text-center">{t.noShiftsDate}</p>
               )}
               {selectedDayEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  className="p-2 rounded-lg text-white flex justify-between items-center text-xs"
+                  className="p-2.5 rounded-xl text-white flex justify-between items-center text-xs"
                   style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                 >
                   <div>
@@ -1095,7 +1134,10 @@ export default function RosterCalendarPage() {
                     <span className="opacity-90">({tr(entry.shift_types?.name)})</span>
                     <div className="opacity-90 text-[11px]">
                       {entry.shift_types?.start_time
-                        ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
+                        ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(
+                            entry.shift_types.end_time,
+                            t.allDayText
+                          )}`
                         : t.allDayText}
                       {entry.notes ? ` • ${tr(entry.notes)}` : ''}
                     </div>
@@ -1111,14 +1153,14 @@ export default function RosterCalendarPage() {
                 </div>
               ))}
             </div>
-          </aside>
+          </div>
         </div>
-      </main>
+      )}
     </div>
   );
 }
 
-/* ---------------- FULL-HEIGHT MOBILE MONTH GRID (ONLY SHIFT CODE SHOWN) ---------------- */
+/* ---------------- FULL-VIEWPORT MONTH GRID WITH WIDER DAY BLOCKS & HOVER TOOLTIP ---------------- */
 
 function MonthGrid({
   cursorDate,
@@ -1131,6 +1173,7 @@ function MonthGrid({
   tr,
   onSelectDate,
   onDeleteEntry,
+  onHoverShift,
 }: {
   cursorDate: Date;
   selectedDate: string;
@@ -1142,6 +1185,7 @@ function MonthGrid({
   tr: (text: string | null | undefined) => string;
   onSelectDate: (ymd: string) => void;
   onDeleteEntry: (e: React.MouseEvent, entry: RosterEntry) => void;
+  onHoverShift: (info: { entry: RosterEntry; x: number; y: number } | null) => void;
 }) {
   const year = cursorDate.getFullYear();
   const month = cursorDate.getMonth();
@@ -1164,19 +1208,18 @@ function MonthGrid({
   });
 
   return (
-    <div>
-      <div className="grid grid-cols-7 text-center text-[11px] sm:text-xs font-bold text-slate-600 pb-1">
+    <div className="flex-1 min-h-0 flex flex-col w-full">
+      <div className="grid grid-cols-7 text-center text-[11px] sm:text-xs font-bold text-slate-600 pb-0.5 shrink-0">
         {weekdaysShort.map((d, idx) => (
           <div key={idx}>{d}</div>
         ))}
       </div>
 
-      {/* Sized so the entire 5- or 6-week month fits cleanly inside mobile viewport */}
+      {/* Zero horizontal gap on mobile so each day block gets maximum width */}
       <div
-        className="grid grid-cols-7 gap-0.5 sm:gap-1"
+        className="flex-1 min-h-0 grid grid-cols-7 gap-px sm:gap-1 bg-slate-200 border border-slate-200 rounded overflow-hidden"
         style={{
           gridTemplateRows: `repeat(${numRows}, minmax(0, 1fr))`,
-          minHeight: 'calc(100dvh - 185px)',
         }}
       >
         {calendarDays.map((cell) => {
@@ -1196,21 +1239,23 @@ function MonthGrid({
                 if (e.key === 'Enter' || e.key === ' ') onSelectDate(cell.ymd);
               }}
               style={bgStyle}
-              className={`p-0.5 sm:p-1.5 rounded-md sm:rounded-lg border text-left flex flex-col justify-between overflow-hidden select-none transition ${
-                isPaintMode ? 'cursor-pointer active:scale-[0.98]' : 'cursor-pointer'
+              className={`p-0.5 sm:p-1 text-left flex flex-col justify-between overflow-hidden select-none transition ${
+                isPaintMode ? 'cursor-pointer active:opacity-80' : 'cursor-pointer'
               } ${
                 isSelected
-                  ? 'border-slate-900 ring-2 ring-slate-900/40'
-                  : hasShifts
-                  ? 'border-black/10'
-                  : cell.isCurrentMonth
-                  ? 'border-slate-200 bg-white hover:bg-slate-50'
-                  : 'border-slate-100 bg-slate-100/85 hover:bg-slate-200/70'
+                  ? 'ring-2 ring-inset ring-slate-900'
+                  : ''
+              } ${
+                !hasShifts
+                  ? cell.isCurrentMonth
+                    ? 'bg-white hover:bg-slate-50'
+                    : 'bg-slate-100 hover:bg-slate-200/70'
+                  : ''
               } ${hasShifts && !cell.isCurrentMonth ? 'opacity-75' : ''}`}
             >
-              {/* Date Number */}
+              {/* Compact Date Number */}
               <span
-                className={`text-[11px] sm:text-xs font-bold w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full shrink-0 ${
+                className={`text-[10px] sm:text-xs font-bold w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full shrink-0 ${
                   isToday
                     ? hasShifts
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -1225,23 +1270,30 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
 
-              {/* Only Shift Code Shown Inside Calendar Cell */}
-              <div className="mt-0.5 space-y-0.5 w-full overflow-y-auto">
+              {/* Full-Width Shift Code Badges with Mouse Hover Details */}
+              <div className="mt-0.5 space-y-0.5 w-full overflow-y-auto no-scrollbar">
                 {dayEntries.map((e) => {
                   const deletable = isDeleteMode && canEditUserRoster(e.user_id);
                   return (
                     <div
                       key={e.id}
                       onClick={(ev) => onDeleteEntry(ev, e)}
-                      className={`rounded px-1 py-0.5 text-white font-extrabold text-[11px] sm:text-xs leading-tight break-words text-center ${
+                      onMouseEnter={(ev) =>
+                        onHoverShift({ entry: e, x: ev.clientX, y: ev.clientY })
+                      }
+                      onMouseMove={(ev) =>
+                        onHoverShift({ entry: e, x: ev.clientX, y: ev.clientY })
+                      }
+                      onMouseLeave={() => onHoverShift(null)}
+                      className={`w-full rounded-sm px-0.5 py-0.5 text-white font-extrabold text-[10px] sm:text-xs leading-none text-center truncate ${
                         dayEntries.length > 1 ? 'bg-black/25' : ''
                       } ${
                         deletable
-                          ? 'ring-2 ring-white bg-red-600/90 hover:bg-red-700 cursor-pointer animate-pulse'
+                          ? 'ring-1 ring-white bg-red-600 hover:bg-red-700 cursor-pointer animate-pulse'
                           : ''
                       }`}
                     >
-                      {deletable ? `× ${tr(e.shift_types?.short_code)}` : tr(e.shift_types?.short_code)}
+                      {deletable ? `×${tr(e.shift_types?.short_code)}` : tr(e.shift_types?.short_code)}
                     </div>
                   );
                 })}
@@ -1259,25 +1311,25 @@ function WeekGrid({
   selectedDate,
   entriesByDate,
   locale,
-  allDayText,
   isPaintMode,
   isDeleteMode,
   canEditUserRoster,
   tr,
   onSelectDate,
   onDeleteEntry,
+  onHoverShift,
 }: {
   cursorDate: Date;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
-  allDayText: string;
   isPaintMode: boolean;
   isDeleteMode: boolean;
   canEditUserRoster: (ownerId: string) => boolean;
   tr: (text: string | null | undefined) => string;
   onSelectDate: (ymd: string) => void;
   onDeleteEntry: (e: React.MouseEvent, entry: RosterEntry) => void;
+  onHoverShift: (info: { entry: RosterEntry; x: number; y: number } | null) => void;
 }) {
   const startOfWeek = new Date(cursorDate);
   startOfWeek.setDate(cursorDate.getDate() - cursorDate.getDay());
@@ -1289,7 +1341,7 @@ function WeekGrid({
   });
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-7 gap-1.5">
+    <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-7 gap-1 overflow-y-auto">
       {days.map((d) => {
         const ymd = toYMD(d);
         const dayEntries = entriesByDate[ymd] || [];
@@ -1307,8 +1359,8 @@ function WeekGrid({
               if (e.key === 'Enter' || e.key === ' ') onSelectDate(ymd);
             }}
             style={bgStyle}
-            className={`p-2 rounded-xl border text-left min-h-[96px] sm:min-h-[140px] flex flex-col justify-between cursor-pointer transition ${
-              isPaintMode ? 'active:scale-[0.98]' : ''
+            className={`p-2 rounded-lg border text-left flex flex-col justify-between cursor-pointer transition ${
+              isPaintMode ? 'active:opacity-80' : ''
             } ${
               isSelected
                 ? 'border-slate-900 ring-2 ring-slate-900/40'
@@ -1331,9 +1383,16 @@ function WeekGrid({
                   <div
                     key={e.id}
                     onClick={(ev) => onDeleteEntry(ev, e)}
-                    className={`p-1.5 rounded text-white text-xs font-bold leading-tight ${
+                    onMouseEnter={(ev) =>
+                      onHoverShift({ entry: e, x: ev.clientX, y: ev.clientY })
+                    }
+                    onMouseMove={(ev) =>
+                      onHoverShift({ entry: e, x: ev.clientX, y: ev.clientY })
+                    }
+                    onMouseLeave={() => onHoverShift(null)}
+                    className={`p-1 rounded text-white text-xs font-bold leading-tight ${
                       dayEntries.length > 1 ? 'bg-black/25' : ''
-                    } ${deletable ? 'ring-2 ring-white bg-red-600/90 cursor-pointer' : ''}`}
+                    } ${deletable ? 'ring-2 ring-white bg-red-600 cursor-pointer' : ''}`}
                   >
                     {deletable ? `× ${tr(e.shift_types?.short_code)}` : tr(e.shift_types?.short_code)}
                   </div>
@@ -1361,7 +1420,7 @@ function YearGrid({
   const months = Array.from({ length: 12 }, (_, m) => m);
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-1">
       {months.map((month) => {
         const firstDay = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1378,7 +1437,7 @@ function YearGrid({
         });
 
         return (
-          <div key={month} className="border rounded-xl p-2">
+          <div key={month} className="border rounded-lg p-1.5">
             <p className="text-xs font-bold text-center mb-1">
               {new Date(year, month, 1).toLocaleDateString(locale, { month: 'short' })}
             </p>
