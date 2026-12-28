@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -75,6 +75,7 @@ const TRANSLATIONS: Record<
     hintCreateTypes: string;
     confirmDeleteType: string;
     loading: string;
+    translating: string;
     locale: string;
   }
 > = {
@@ -113,6 +114,7 @@ const TRANSLATIONS: Record<
     hintCreateTypes: 'Click + Shift Types at the top to create your colored shifts first.',
     confirmDeleteType: 'Delete this shift type? Any calendar days using it will also be removed.',
     loading: 'Loading roster...',
+    translating: 'Translating...',
     locale: 'en-AU',
   },
   zh: {
@@ -150,6 +152,7 @@ const TRANSLATIONS: Record<
     hintCreateTypes: '请先点击顶部的“+ 班次类型”创建您的彩色班次。',
     confirmDeleteType: '确定删除此班次类型？日历中使用该班次的记录也会一并删除。',
     loading: '正在加载排班表...',
+    translating: '正在翻译...',
     locale: 'zh-CN',
   },
   ja: {
@@ -187,6 +190,7 @@ const TRANSLATIONS: Record<
     hintCreateTypes: '先に上部の「+ シフト種別」からシフトを作成してください。',
     confirmDeleteType: 'このシフト種別を削除しますか？カレンダー上の該当シフトも削除されます。',
     loading: '読み込み中...',
+    translating: '翻訳中...',
     locale: 'ja-JP',
   },
 };
@@ -208,6 +212,10 @@ export default function RosterCalendarPage() {
 
   const [lang, setLang] = useState<Lang>('en');
   const t = TRANSLATIONS[lang];
+
+  // Dynamic translation cache: { [lang]: { [originalText]: translatedText } }
+  const [dynamicDict, setDynamicDict] = useState<Record<string, Record<string, string>>>({});
+  const [isTranslating, setIsTranslating] = useState(false);
 
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
@@ -231,12 +239,75 @@ export default function RosterCalendarPage() {
     if (savedLang && TRANSLATIONS[savedLang]) {
       setLang(savedLang);
     }
+    try {
+      const cached = localStorage.getItem('roster_dynamic_translations');
+      if (cached) setDynamicDict(JSON.parse(cached));
+    } catch {}
   }, []);
 
   const handleLanguageChange = (newLang: Lang) => {
     setLang(newLang);
     localStorage.setItem('roster_lang', newLang);
   };
+
+  // Helper to return translated user-typed text or fallback to original
+  const tr = useCallback(
+    (text: string | null | undefined) => {
+      if (!text) return '';
+      return dynamicDict[lang]?.[text] || text;
+    },
+    [dynamicDict, lang]
+  );
+
+  // Automatically translate uncached shift names, short codes, and notes when language or data changes
+  useEffect(() => {
+    const allTexts = new Set<string>();
+    shiftTypes.forEach((st) => {
+      if (st.name) allTexts.add(st.name);
+      if (st.short_code) allTexts.add(st.short_code);
+    });
+    entries.forEach((e) => {
+      if (e.notes) allTexts.add(e.notes);
+      if (e.shift_types?.name) allTexts.add(e.shift_types.name);
+      if (e.shift_types?.short_code) allTexts.add(e.shift_types.short_code);
+    });
+
+    const currentLangCache = dynamicDict[lang] || {};
+    const missing = Array.from(allTexts).filter((txt) => !(txt in currentLangCache));
+
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    setIsTranslating(true);
+
+    fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts: missing, targetLang: lang }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled || !data?.translations) return;
+        setDynamicDict((prev) => {
+          const updated = {
+            ...prev,
+            [lang]: { ...(prev[lang] || {}), ...data.translations },
+          };
+          try {
+            localStorage.setItem('roster_dynamic_translations', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsTranslating(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, shiftTypes, entries, dynamicDict]);
 
   const loadAll = async () => {
     const [{ data: pData }, { data: stData }, { data: reData }] = await Promise.all([
@@ -372,7 +443,10 @@ export default function RosterCalendarPage() {
       <header className="bg-white border-b sticky top-0 z-20 px-4 py-3">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="font-bold text-lg text-slate-900">{t.appTitle}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="font-bold text-lg text-slate-900">{t.appTitle}</h1>
+              {isTranslating && <span className="text-[11px] text-blue-600">{t.translating}</span>}
+            </div>
             <p className="text-xs text-slate-500">
               {t.signedInAs} <strong>{me.display_name}</strong>
             </p>
@@ -503,7 +577,7 @@ export default function RosterCalendarPage() {
                     style={{ backgroundColor: st.color }}
                   >
                     <span>
-                      [{owner?.display_name}] {st.short_code} - {st.name} (
+                      [{owner?.display_name}] {tr(st.short_code)} - {tr(st.name)} (
                       {st.start_time
                         ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
                         : t.allDayText}
@@ -592,6 +666,7 @@ export default function RosterCalendarPage() {
                 selectedDate={selectedDate}
                 entriesByDate={entriesByDate}
                 weekdaysShort={t.weekdaysShort}
+                tr={tr}
                 onSelectDate={(ymd) => setSelectedDate(ymd)}
               />
             )}
@@ -603,6 +678,7 @@ export default function RosterCalendarPage() {
                 entriesByDate={entriesByDate}
                 locale={t.locale}
                 allDayText={t.allDayText}
+                tr={tr}
                 onSelectDate={(ymd) => setSelectedDate(ymd)}
               />
             )}
@@ -629,14 +705,16 @@ export default function RosterCalendarPage() {
                       <div>
                         <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
                         <p className="font-bold">
-                          {entry.shift_types?.name} ({entry.shift_types?.short_code})
+                          {tr(entry.shift_types?.name)} ({tr(entry.shift_types?.short_code)})
                         </p>
                         <p className="text-xs opacity-90">
                           {entry.shift_types?.start_time
                             ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
                             : t.allDayText}
                         </p>
-                        {entry.notes && <p className="text-xs mt-1 bg-black/15 px-2 py-0.5 rounded">{entry.notes}</p>}
+                        {entry.notes && (
+                          <p className="text-xs mt-1 bg-black/15 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
+                        )}
                       </div>
                       {canEditUserRoster(entry.user_id) && (
                         <button
@@ -692,12 +770,14 @@ export default function RosterCalendarPage() {
                 >
                   <div>
                     <span className="font-bold">{entry.profiles?.display_name}: </span>
-                    <span>{entry.shift_types?.name} ({entry.shift_types?.short_code})</span>
+                    <span>
+                      {tr(entry.shift_types?.name)} ({tr(entry.shift_types?.short_code)})
+                    </span>
                     <div className="opacity-90 text-[11px]">
                       {entry.shift_types?.start_time
                         ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
                         : t.allDayText}
-                      {entry.notes ? ` • ${entry.notes}` : ''}
+                      {entry.notes ? ` • ${tr(entry.notes)}` : ''}
                     </div>
                   </div>
                   {canEditUserRoster(entry.user_id) && (
@@ -732,7 +812,7 @@ export default function RosterCalendarPage() {
                         style={{ backgroundColor: st.color }}
                       >
                         <div className="font-bold truncate">
-                          + {st.short_code} ({st.name})
+                          + {tr(st.short_code)} ({tr(st.name)})
                         </div>
                         <div className="text-[10px] opacity-90">
                           {me.can_manage_all_shifts ? `${owner?.display_name} • ` : ''}
@@ -764,12 +844,14 @@ function MonthGrid({
   selectedDate,
   entriesByDate,
   weekdaysShort,
+  tr,
   onSelectDate,
 }: {
   cursorDate: Date;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   weekdaysShort: string[];
+  tr: (text: string | null | undefined) => string;
   onSelectDate: (ymd: string) => void;
 }) {
   const year = cursorDate.getFullYear();
@@ -820,7 +902,7 @@ function MonthGrid({
                     className="text-[10px] leading-tight px-1 py-0.5 rounded text-white font-medium truncate"
                     style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
                   >
-                    {e.profiles?.display_name?.slice(0, 1)}: {e.shift_types?.short_code}
+                    {e.profiles?.display_name?.slice(0, 1)}: {tr(e.shift_types?.short_code)}
                   </div>
                 ))}
               </div>
@@ -838,6 +920,7 @@ function WeekGrid({
   entriesByDate,
   locale,
   allDayText,
+  tr,
   onSelectDate,
 }: {
   cursorDate: Date;
@@ -845,6 +928,7 @@ function WeekGrid({
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
   allDayText: string;
+  tr: (text: string | null | undefined) => string;
   onSelectDate: (ymd: string) => void;
 }) {
   const startOfWeek = new Date(cursorDate);
@@ -881,7 +965,7 @@ function WeekGrid({
                   style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
                 >
                   <div className="font-bold">
-                    {e.profiles?.display_name} • {e.shift_types?.short_code}
+                    {e.profiles?.display_name} • {tr(e.shift_types?.short_code)}
                   </div>
                   <div className="opacity-90 text-[10px]">
                     {e.shift_types?.start_time ? formatTime(e.shift_types.start_time, allDayText) : allDayText}
