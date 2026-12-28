@@ -1227,12 +1227,17 @@ export default function RosterCalendarPage() {
                     </div>
                   </div>
                   {canEditUserRoster(entry.user_id) && (
-                    <button
-                      onClick={() => handleRemoveEntry(entry.id)}
-                      className="bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-lg text-xs"
-                    >
-                      {t.removeBtn}
-                    </button>
+                    <div className="ml-2 flex shrink-0 flex-col gap-1.5">
+                      <button type="button" onClick={() => { setHoveredInfo(null); openShiftEditor(entry); }}
+                        aria-label="Edit shift notes and stamp"
+                        className="rounded-lg bg-white/25 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/35">
+                        ✎ Notes / stamp
+                      </button>
+                      <button type="button" onClick={() => handleRemoveEntry(entry.id)}
+                        className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs hover:bg-black/40">
+                        {t.removeBtn}
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
