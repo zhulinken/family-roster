@@ -735,9 +735,12 @@ export default function RosterCalendarPage() {
       <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
         <div className="w-full mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
+              <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2 min-w-0">
@@ -1320,9 +1323,9 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 onMouseLeave={onLeaveShift}
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6', borderLeft: `4px solid ${entry.profiles?.color || '#334155'}` }}
-                className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-normal leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
                 {shiftIndex === 0 && <span aria-hidden="true" className="absolute left-1 top-0.5 text-[8px] sm:text-[9px] leading-none font-bold bg-black/25 rounded px-0.5 max-w-[30%] truncate">{ownerName}</span>}
-                <span className="block w-full text-center whitespace-normal break-words drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(9px, 1.7vw, 14px)', overflowWrap: 'anywhere' }}>
+                <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
                   {tr(entry.shift_types?.short_code)}
                 </span>
               </div>
@@ -1367,8 +1370,8 @@ function MonthGrid({
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayYMD = toYMD(new Date());
 
-  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
-  const numRows = totalCells / 7;
+  const totalCells = 42; // Always show six Monday-first weeks in month view.
+  const numRows = 6;
 
   const calendarDays = Array.from({ length: totalCells }, (_, idx) => {
     const dayOffset = idx - firstDay + 1;
