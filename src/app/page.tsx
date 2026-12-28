@@ -278,6 +278,7 @@ export default function RosterCalendarPage() {
   const currentUserIdRef = useRef<string | null>(null);
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [realtimeStatus, setRealtimeStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
 
   useEffect(() => {
     const savedLang = localStorage.getItem('roster_lang') as Lang | null;
@@ -427,6 +428,52 @@ export default function RosterCalendarPage() {
       window.removeEventListener('focus', scheduleRefresh);
       window.removeEventListener('online', scheduleRefresh);
       void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Supabase Presence tracks connected users across devices without polling.
+  useEffect(() => {
+    let cancelled = false;
+    let presenceChannel: ReturnType<typeof supabase.channel> | null = null;
+    const onVisibility = () => {
+      if (!presenceChannel) return;
+      if (document.visibilityState === 'visible') {
+        void presenceChannel.track({ online_at: new Date().toISOString() });
+      } else {
+        void presenceChannel.untrack();
+      }
+    };
+    const connectPresence = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (cancelled || !session) return;
+      const userId = session.user.id;
+      const channel = supabase.channel('family-roster-presence', {
+        config: { presence: { key: userId } },
+      });
+      presenceChannel = channel;
+      const updatePresence = () => {
+        const state = channel.presenceState();
+        setOnlineUserIds(Object.keys(state).filter(id => (state[id]?.length ?? 0) > 0));
+      };
+      channel
+        .on('presence', { event: 'sync' }, updatePresence)
+        .on('presence', { event: 'join' }, updatePresence)
+        .on('presence', { event: 'leave' }, updatePresence)
+        .subscribe(status => {
+          if (status === 'SUBSCRIBED' && document.visibilityState === 'visible') {
+            void channel.track({ online_at: new Date().toISOString() });
+          }
+          if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setOnlineUserIds([]);
+          }
+        });
+      document.addEventListener('visibilitychange', onVisibility);
+    };
+    void connectPresence();
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (presenceChannel) void supabase.removeChannel(presenceChannel);
     };
   }, []);
 
@@ -733,7 +780,7 @@ export default function RosterCalendarPage() {
             <button type="button" onClick={() => setShowPeopleFilter(true)}
               aria-label="Choose whose roster is visible"
               className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
-              👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} ▾
+              👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
             </button>
             <div className="hidden sm:flex flex-wrap items-center gap-1.5 flex-1">
               <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
@@ -741,6 +788,8 @@ export default function RosterCalendarPage() {
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
                 className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
                 <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.display_name}
+                <span className={`inline-block ml-1 h-2 w-2 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                  title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
               </button>)}
             </div>
             {canCreateShiftTypes && <>
@@ -903,7 +952,8 @@ export default function RosterCalendarPage() {
           <div role="dialog" aria-modal="true" aria-label="Visible rosters" onClick={e => e.stopPropagation()}
             className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-slate-900">👥 {t.showAllBtn} / {t.privacyVisibleLabel}</h2>
+              <div><h2 className="font-bold text-slate-900">👥 {t.showAllBtn} / {t.privacyVisibleLabel}</h2>
+              <p className="text-[11px] text-slate-500">🟢 Connected · ⚪ Offline</p></div>
               <button type="button" onClick={() => setShowPeopleFilter(false)} className="h-9 w-9 rounded-lg bg-slate-100 font-bold" aria-label="Close">✕</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -912,7 +962,10 @@ export default function RosterCalendarPage() {
                 return <button type="button" key={p.id} aria-pressed={active} onClick={() => toggleUserVisibility(p.id)}
                   className={`min-h-12 px-2 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 ${active ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
                   <span className="h-3 w-3 rounded-full shrink-0" style={{backgroundColor:p.color}} />
-                  <span className="truncate flex-1">{p.display_name}</span><span>{active ? '✓' : '○'}</span>
+                  <span className="truncate flex-1">{p.display_name}</span>
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                    title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
+                  <span>{active ? '✓' : '○'}</span>
                 </button>;
               })}
             </div>
