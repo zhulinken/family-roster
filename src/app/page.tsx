@@ -9,6 +9,7 @@ type Profile = {
   id: string;
   username: string;
   display_name: string;
+  display_name_zh?: string | null;
   avatar_icon?: string | null;
   can_manage_own_shifts: boolean;
   can_manage_all_shifts: boolean;
@@ -38,7 +39,7 @@ type RosterEntry = {
   profiles?: Profile;
 };
 
-type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; profiles?: Profile };
+type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; show_on_calendar?: boolean; profiles?: Profile };
 type ViewMode = 'month' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
@@ -119,7 +120,7 @@ const TRANSLATIONS: Record<
     allDayText: 'All Day',
     todayBtn: 'Today',
     showAllBtn: 'All',
-    views: { month: 'M', week: 'W', day: 'D', year: 'Y' },
+    views: { month: 'Monthly', week: 'Weekly', day: 'Daily', year: 'Yearly' },
     weekdaysShort: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
     scheduleFor: 'Schedule for',
     noShiftsDay: 'No shifts rostered on this day.',
@@ -241,6 +242,7 @@ export default function RosterCalendarPage() {
   const [showOthersNotes, setShowOthersNotes] = useState(true);
   const [stickyDraft, setStickyDraft] = useState('');
   const [stickyPublic, setStickyPublic] = useState(true);
+  const [stickyOnCalendar, setStickyOnCalendar] = useState(false);
   const [editingStickyId, setEditingStickyId] = useState<string | null>(null);
   const [editingShift, setEditingShift] = useState<RosterEntry | null>(null);
   const [shiftNoteDraft, setShiftNoteDraft] = useState('');
@@ -249,6 +251,7 @@ export default function RosterCalendarPage() {
 
   const [lang, setLang] = useState<Lang>('en');
   const t = TRANSLATIONS[lang];
+  const displayName = (p?: Profile | null) => lang === 'zh' && p?.display_name_zh?.trim() ? p.display_name_zh : (p?.display_name || '');
 
   const [dynamicDict, setDynamicDict] = useState<Record<string, Record<string, string>>>({});
 
@@ -262,6 +265,7 @@ export default function RosterCalendarPage() {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [profileName, setProfileName] = useState('');
+  const [profileNameZh, setProfileNameZh] = useState('');
   const [profileColor, setProfileColor] = useState('#3b82f6');
   const [profileIcon, setProfileIcon] = useState('👤');
   const [newPassword, setNewPassword] = useState('');
@@ -673,11 +677,11 @@ export default function RosterCalendarPage() {
     setEditingShift(null); await loadAll(false);
   };
   const startStickyEdit = (note?: StickyNote) => {
-    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setNoteError('');
+    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setStickyOnCalendar(note?.show_on_calendar ?? false); setNoteError('');
   };
   const saveSticky = async () => {
     if (!me || !stickyDraft.trim()) { setNoteError('Enter a note first.'); return; }
-    const payload = { content: stickyDraft.trim(), is_public: stickyPublic };
+    const payload = { content: stickyDraft.trim(), is_public: stickyPublic, show_on_calendar: stickyOnCalendar };
     const result = editingStickyId
       ? await supabase.from('date_sticky_notes').update(payload).eq('id', editingStickyId).eq('user_id', me.id)
       : await supabase.from('date_sticky_notes').insert({ ...payload, note_date: selectedDate, user_id: me.id });
@@ -785,6 +789,7 @@ export default function RosterCalendarPage() {
   const openProfileEditor = () => {
     if (!me) return;
     setProfileName(me.display_name);
+    setProfileNameZh(me.display_name_zh || '');
     setProfileColor(me.color || '#3b82f6');
     setProfileIcon(me.avatar_icon || '👤');
     setNewPassword('');
@@ -805,7 +810,7 @@ export default function RosterCalendarPage() {
     setProfileMessage('');
     try {
       const { error } = await supabase.rpc('update_my_profile', {
-        p_display_name: name, p_color: profileColor, p_avatar_icon: profileIcon,
+        p_display_name: name, p_display_name_zh: profileNameZh.trim() || null, p_color: profileColor, p_avatar_icon: profileIcon,
       });
       if (error) throw error;
       await loadAll(false);
@@ -840,7 +845,7 @@ export default function RosterCalendarPage() {
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {me.display_name} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {displayName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
               </div>
             </div>
           </div>
@@ -855,7 +860,7 @@ export default function RosterCalendarPage() {
                 className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
                 className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
-                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.avatar_icon || '👤'} {p.display_name}
+                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.avatar_icon || '👤'} {displayName(p)}
                 <span className={`inline-block ml-1 h-2 w-2 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
                   title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
               </button>)}
@@ -903,7 +908,7 @@ export default function RosterCalendarPage() {
               <span className="text-xl sm:text-2xl font-extrabold text-blue-800 truncate">
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
                   ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
-                  : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
+                  : cursorDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
               </span>
             </div>
             <div className="hidden sm:flex ml-auto rounded-xl bg-slate-100 p-1 gap-1">
@@ -939,6 +944,7 @@ export default function RosterCalendarPage() {
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               stickyDates={stickyDates}
+              calendarNotes={visibleStickyNotes.filter(n => n.show_on_calendar)}
               weekdaysShort={t.weekdaysShort}
               isPaintMode={!!activeShiftType}
               isDeleteMode={isDeleteMode}
@@ -989,7 +995,7 @@ export default function RosterCalendarPage() {
                     style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                   >
                     <div>
-                      <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
+                      <p className="text-xs uppercase font-bold opacity-90">{displayName(entry.profiles)}</p>
                       <p className="font-bold text-sm">
                         {tr(entry.shift_types?.short_code)} — {tr(entry.shift_types?.name)} {entry.stamp ? `[${entry.stamp}]` : ''}
                       </p>
@@ -1091,7 +1097,10 @@ export default function RosterCalendarPage() {
             <label className="block text-sm font-medium">Display name
               <input required maxLength={60} value={profileName} onChange={e => setProfileName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
-            <label className="flex items-center gap-3 text-sm font-medium">My colour
+              <label className="block text-sm font-medium">Chinese display name (optional)
+                <input maxLength={60} value={profileNameZh} onChange={e => setProfileNameZh(e.target.value)} placeholder="中文名字" className="block mt-1 w-full border rounded-lg p-2" />
+              </label>
+              <label className="flex items-center gap-3 text-sm font-medium">My colour
               <input type="color" value={profileColor} onChange={e => setProfileColor(e.target.value)} className="h-10 w-14" />
             </label>
             <fieldset><legend className="text-sm font-medium mb-2">My icon</legend>
@@ -1124,7 +1133,7 @@ export default function RosterCalendarPage() {
                 return <button type="button" key={p.id} aria-pressed={active} onClick={() => toggleUserVisibility(p.id)}
                   className={`min-h-12 px-2 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 ${active ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
                   <span className="h-3 w-3 rounded-full shrink-0" style={{backgroundColor:p.color}} />
-                  <span className="truncate flex-1">{p.avatar_icon || '👤'} {p.display_name}</span>
+                  <span className="truncate flex-1">{p.avatar_icon || '👤'} {displayName(p)}</span>
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
                     title={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} aria-label={onlineUserIds.includes(p.id) ? 'Online' : 'Offline'} />
                   <span>{active ? '✓' : '○'}</span>
@@ -1216,7 +1225,7 @@ export default function RosterCalendarPage() {
                 >
                   <div>
                     <div className="font-bold">
-                      {entry.profiles?.display_name}: {tr(entry.shift_types?.short_code)}
+                      {displayName(entry.profiles)}: {tr(entry.shift_types?.short_code)}
                     </div>
                     <div className="opacity-95">{tr(entry.shift_types?.name)}</div>
                     <div className="opacity-90 text-[11px]">
@@ -1227,17 +1236,12 @@ export default function RosterCalendarPage() {
                     </div>
                   </div>
                   {canEditUserRoster(entry.user_id) && (
-                    <div className="ml-2 flex shrink-0 flex-col gap-1.5">
-                      <button type="button" onClick={() => { setHoveredInfo(null); openShiftEditor(entry); }}
-                        aria-label="Edit shift notes and stamp"
-                        className="rounded-lg bg-white/25 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/35">
-                        ✎ Notes / stamp
-                      </button>
-                      <button type="button" onClick={() => handleRemoveEntry(entry.id)}
-                        className="rounded-lg bg-black/25 px-2.5 py-1.5 text-xs hover:bg-black/40">
-                        {t.removeBtn}
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => handleRemoveEntry(entry.id)}
+                      className="bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-lg text-xs"
+                    >
+                      {t.removeBtn}
+                    </button>
                   )}
                 </div>
               ))}
@@ -1255,6 +1259,7 @@ export default function RosterCalendarPage() {
               ))}
               <textarea maxLength={2000} value={stickyDraft} onChange={e => setStickyDraft(e.target.value)} placeholder="Write a sticky note for this date..." className="w-full rounded-lg border p-2 text-sm" rows={2} />
               <div className="flex flex-wrap gap-2 items-center"><label className="text-xs"><input type="checkbox" checked={stickyPublic} onChange={e => setStickyPublic(e.target.checked)} /> Visible to others</label>
+                 <label className="text-xs"><input type="checkbox" checked={stickyOnCalendar} onChange={e => setStickyOnCalendar(e.target.checked)} /> Show on calendar</label>
                 <button type="button" onClick={saveSticky} className="bg-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">{editingStickyId ? 'Update note' : '+ Add note'}</button>
                 {editingStickyId && <button type="button" onClick={() => startStickyEdit()} className="text-xs underline">Cancel edit</button>}</div>
               {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
@@ -1336,7 +1341,7 @@ export default function RosterCalendarPage() {
                     className="w-full border rounded-lg p-1.5 text-xs"
                   >
                     {profiles.map((p) => (
-                      <option key={p.id} value={p.id}>{p.display_name}</option>
+                      <option key={p.id} value={p.id}>{displayName(p)}</option>
                     ))}
                   </select>
                 </div>
@@ -1492,9 +1497,9 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                 className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
-                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-10 text-[11px] sm:text-sm leading-none bg-white/90 rounded-bl px-0.5">{entry.profiles?.avatar_icon || '👤'}</span>
-                {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
-                <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
+                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-10 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full shadow-sm">{entry.profiles?.avatar_icon || '👤'}</span>
+                {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-full bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-1">{entry.stamp}</span>}
+                <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(9px, 1.7vw, 15px)', letterSpacing: '-0.025em' }}>
                   {tr(entry.shift_types?.short_code)}
                 </span>
               </div>
@@ -1511,6 +1516,7 @@ function MonthGrid({
   selectedDate,
   entriesByDate,
   stickyDates,
+  calendarNotes,
   weekdaysShort,
   isPaintMode,
   isDeleteMode,
@@ -1525,6 +1531,7 @@ function MonthGrid({
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   stickyDates: Set<string>;
+  calendarNotes: StickyNote[];
   weekdaysShort: string[];
   isPaintMode: boolean;
   isDeleteMode: boolean;
@@ -1612,6 +1619,9 @@ function MonthGrid({
               </span>
 
               {stickyDates.has(cell.ymd) && <span aria-label="Date has sticky notes" title="Sticky notes" className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
+              {calendarNotes.filter(n => n.note_date === cell.ymd).length > 0 && (
+                <span title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(" | ")} className="absolute bottom-0 left-0 right-0 z-20 bg-amber-100/95 text-amber-950 text-[9px] px-1 truncate pointer-events-none">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(" · ")}</span>
+              )}
               {hasShifts && (
                 <DayShiftBands
                   entries={dayEntries}
