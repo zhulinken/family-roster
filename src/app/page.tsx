@@ -605,205 +605,93 @@ export default function RosterCalendarPage() {
 
   return (
     <div className="h-[100dvh] flex flex-col bg-slate-50 overflow-hidden select-none">
-      {/* Compact Single-Line Header */}
-      <header className="bg-white border-b shrink-0 px-1.5 sm:px-4 py-1">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h1 className="font-bold text-xs sm:text-base text-slate-900 truncate">{t.appTitle}</h1>
-            <span className="text-[10px] sm:text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-semibold truncate">
-              {me.display_name}
-            </span>
+      <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center gap-2 sm:gap-3">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">R</div>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name}</p>
+            </div>
           </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={handleToggleMyRosterPrivacy}
-              className={`px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-semibold border ${
-                me.is_roster_public
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-300'
-              }`}
-            >
-              {me.is_roster_public ? `👁 ${t.privacyVisibleLabel}` : `🙈 ${t.privacyHiddenLabel}`}
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <button type="button" onClick={handleToggleMyRosterPrivacy}
+              className={`min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border ${me.is_roster_public ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+              {me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
             </button>
-
-            <select
-              aria-label="Language"
-              value={lang}
-              onChange={(e) => handleLanguageChange(e.target.value as Lang)}
-              className="border rounded px-1 py-0.5 text-[10px] sm:text-xs font-medium bg-slate-50"
-            >
-              <option value="en">EN</option>
-              <option value="zh">中文</option>
-              <option value="ja">日本語</option>
+            <select aria-label="Language" value={lang} onChange={(e) => handleLanguageChange(e.target.value as Lang)}
+              className="min-h-9 rounded-lg border border-slate-200 bg-white px-1.5 text-xs font-semibold">
+              <option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option>
             </select>
-
-            {canCreateShiftTypes && (
-              <button
-                onClick={() => {
-                  if (showTypeManager) resetTypeForm();
-                  setShowTypeManager(!showTypeManager);
-                }}
-                className="text-[10px] sm:text-xs bg-blue-600 text-white px-2 py-0.5 rounded font-medium hover:bg-blue-700"
-              >
-                {showTypeManager ? t.closeBtn : t.shiftTypesBtn}
-              </button>
-            )}
-
-            {me.can_manage_users && (
-              <Link href="/admin" className="text-[10px] sm:text-xs bg-slate-100 px-1.5 py-0.5 rounded font-medium">
-                {t.usersBtn}
-              </Link>
-            )}
-
-            <button onClick={handleLogout} className="text-[10px] sm:text-xs text-slate-500 px-1 py-0.5">
-              {t.logoutBtn}
-            </button>
+            {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">{t.usersBtn}</Link>}
+            <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">{t.logoutBtn}</button>
           </div>
         </div>
       </header>
-
-      {/* Main Content Area Locked to Remaining Screen Height */}
-      <main className="flex-1 flex flex-col min-h-0 max-w-7xl w-full mx-auto px-0.5 sm:px-3 py-1 gap-1">
-        {/* Compact Quick-Place Shift Bar + Delete Mode Button */}
-        {canCreateShiftTypes && (
-          <section className="bg-white px-1.5 py-1 rounded-lg border shrink-0 flex items-center gap-1 overflow-x-auto">
-            {assignableShiftTypes.map((st) => {
-              const owner = profiles.find((p) => p.id === st.user_id);
-              const isSelectedBrush = !isDeleteMode && activeShiftTypeId === st.id;
-              return (
-                <button
-                  key={st.id}
-                  onClick={() => {
-                    setIsDeleteMode(false);
-                    setActiveShiftTypeId(isSelectedBrush ? null : st.id);
-                  }}
-                  className={`px-2 py-0.5 rounded text-white text-[11px] sm:text-xs font-bold shrink-0 transition ${
-                    isSelectedBrush ? 'ring-2 ring-offset-1 ring-slate-900 scale-[1.03]' : 'opacity-90'
-                  }`}
-                  style={{ backgroundColor: st.color }}
-                >
-                  {me.can_manage_all_shifts ? `${owner?.display_name}: ` : ''}
-                  {tr(st.short_code)}
-                </button>
-              );
-            })}
-
-            <button
-              onClick={() => {
-                const next = !isDeleteMode;
-                setIsDeleteMode(next);
-                if (next) setActiveShiftTypeId(null);
-              }}
-              className={`px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold shrink-0 border transition ${
-                isDeleteMode
-                  ? 'bg-red-600 text-white border-red-700 ring-2 ring-red-200'
-                  : 'bg-red-50 text-red-600 border-red-200'
-              }`}
-            >
-              🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
-            </button>
-
-            {(isDeleteMode || activeShiftType) && (
-              <span
-                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
-                  isDeleteMode ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
-                }`}
-              >
-                {isDeleteMode ? t.deleteModeHint : t.placeHintActive}
+      <main className="flex-1 flex flex-col min-h-0 max-w-7xl w-full mx-auto px-2 sm:px-5 py-2 gap-2">
+        <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-3 shrink-0 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">‹</button>
+              <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
+                className="h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">{t.todayBtn}</button>
+              <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">›</button>
+              <span className="text-sm sm:text-lg font-bold text-slate-900 truncate">
+                {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
+                  ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
+                  : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
               </span>
-            )}
-
-            {assignableShiftTypes.length === 0 && (
-              <span className="text-[11px] text-amber-700">{t.hintCreateTypes}</span>
-            )}
-          </section>
-        )}
-
-        {/* Compact Single-Line Calendar Controls, User Toggles & View Switcher */}
-        <section className="bg-white px-1.5 py-1 rounded-lg border shrink-0 flex items-center justify-between gap-1 overflow-x-auto">
-          <div className="flex items-center gap-1 shrink-0">
-            <button onClick={() => stepDate(-1)} className="px-1.5 py-0.5 border rounded text-xs">
-              ←
-            </button>
-            <button
-              onClick={() => {
-                const now = new Date();
-                setCursorDate(now);
-                setSelectedDate(toYMD(now));
-              }}
-              className="px-1.5 py-0.5 border rounded text-[10px] sm:text-xs font-medium"
-            >
-              {t.todayBtn}
-            </button>
-            <button onClick={() => stepDate(1)} className="px-1.5 py-0.5 border rounded text-xs">
-              →
-            </button>
-            <span className="font-bold text-xs sm:text-sm ml-0.5">
-              {viewMode === 'year'
-                ? cursorDate.getFullYear()
-                : viewMode === 'day'
-                ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
-                    day: 'numeric',
-                    month: 'short',
-                  })
-                : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={() => setVisibleUserIds(visibleProfiles.map((p) => p.id))}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
-                visibleUserIds.length === visibleProfiles.length
-                  ? 'bg-slate-800 text-white border-slate-800'
-                  : 'bg-white text-slate-600'
-              }`}
-            >
-              {t.showAllBtn}
-            </button>
-            {visibleProfiles.map((p) => {
-              const active = visibleUserIds.includes(p.id);
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => toggleUserVisibility(p.id)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border flex items-center gap-1 ${
-                    active
-                      ? 'bg-blue-50 text-blue-800 border-blue-300'
-                      : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
-                  }`}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: active ? p.color : '#cbd5e1' }}
-                  />
-                  {p.display_name}
+            </div>
+            <div className="hidden sm:flex rounded-xl bg-slate-100 p-1 gap-1">
+              {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
+                <button type="button" key={mode} onClick={() => setViewMode(mode)}
+                  className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow text-blue-700' : 'text-slate-600'}`}>
+                  {t.views[mode]}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            <select aria-label="Calendar view" value={viewMode} onChange={(e) => setViewMode(e.target.value as ViewMode)}
+              className="sm:hidden h-10 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold">
+              {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
+            </select>
           </div>
-
-          <div className="flex bg-slate-100 p-0.5 rounded text-[10px] sm:text-xs font-medium shrink-0">
-            {(['month', 'week', 'day', 'year'] as ViewMode[]).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`px-1.5 sm:px-2 py-0.5 rounded ${
-                  viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
-                }`}
-              >
-                {t.views[mode]}
+          <div className="flex items-center gap-2 min-w-0">
+            <select aria-label="Visible family member" value={visibleUserIds.length === visibleProfiles.length ? 'all' : visibleUserIds.length === 1 ? visibleUserIds[0] : 'custom'}
+              onChange={(e) => setVisibleUserIds(e.target.value === 'all' ? visibleProfiles.map(p => p.id) : e.target.value === 'custom' ? visibleUserIds : [e.target.value])}
+              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-semibold">
+              <option value="all">{t.showAllBtn}</option>
+              {visibleUserIds.length !== visibleProfiles.length && visibleUserIds.length !== 1 && <option value="custom">Selected</option>}
+              {visibleProfiles.map(p => <option key={p.id} value={p.id}>{p.display_name}</option>)}
+            </select>
+            <div className="hidden sm:flex flex-wrap items-center gap-1.5 flex-1">
+              <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
+                className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">{t.showAllBtn}</button>
+              {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
+                className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
+                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.display_name}
+              </button>)}
+            </div>
+            {canCreateShiftTypes && <>
+              <select aria-label="Shift to place" value={activeShiftTypeId || ''}
+                onChange={(e) => { setIsDeleteMode(false); setActiveShiftTypeId(e.target.value || null); }}
+                className="h-10 min-w-0 max-w-[42%] sm:max-w-[220px] rounded-xl border border-slate-200 bg-white px-2 text-xs sm:text-sm font-semibold">
+                <option value="">{t.shiftTypesBtn}</option>
+                {assignableShiftTypes.map(st => <option key={st.id} value={st.id}>{tr(st.short_code)}</option>)}
+              </select>
+              <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
+                className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
+              <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
+                className={`h-10 px-3 rounded-xl text-xs font-bold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
               </button>
-            ))}
+            </>}
           </div>
         </section>
-
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
         <div
-          className={`min-h-0 bg-white p-0.5 sm:p-2 rounded-lg border flex flex-col ${
+          className={`min-h-0 bg-white p-1 sm:p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col ${
             viewMode === 'month'
-              ? 'flex-none h-[min(64dvh,480px)] sm:h-[min(68dvh,560px)]'
+              ? 'flex-none h-[min(48dvh,400px)] sm:h-[min(68dvh,620px)]'
               : 'flex-1'
           }`}
         >
@@ -904,37 +792,25 @@ export default function RosterCalendarPage() {
           )}
         </div>
         {viewMode === 'month' && (
-          <section className="sm:hidden flex-1 min-h-0 bg-white border rounded-xl p-2 flex flex-col gap-2 overflow-y-auto" aria-label="Mobile roster controls">
+          <section className="flex-1 min-h-0 rounded-xl border border-slate-200 bg-white shadow-sm p-2 sm:p-3 flex flex-col justify-center gap-2 overflow-hidden" aria-label="Selected day actions">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] text-slate-500 font-semibold">{t.selectedDateLabel}</p>
-                <p className="text-sm font-bold text-slate-800">{new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+                <p className="text-[11px] font-semibold text-slate-500">{t.selectedDateLabel}</p>
+                <p className="text-sm sm:text-base font-bold text-slate-900 truncate">{new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
               </div>
+              {canCreateShiftTypes && <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
+                className="min-h-11 px-2 rounded-xl border border-blue-200 text-blue-700 text-xs font-bold sm:hidden">{t.shiftTypesBtn}</button>}
               <button type="button" onClick={() => { setHoveredInfo(null); setShowDayModal(true); }}
-                className="min-h-11 px-4 rounded-xl bg-blue-600 text-white text-sm font-bold shrink-0">
+                className="min-h-11 px-4 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold shrink-0">
                 {t.selectedDateLabel} ({selectedDayEntries.length})
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-2">
-              <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); setHoveredInfo(null); }}
-                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.todayBtn}</button>
-              <button type="button" onClick={() => { setViewMode('week'); setHoveredInfo(null); }}
-                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.views.week}</button>
-              <button type="button" onClick={() => { setViewMode('day'); setHoveredInfo(null); }}
-                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.views.day}</button>
-              <button type="button" onClick={() => { setViewMode('year'); setHoveredInfo(null); }}
-                className="min-h-12 rounded-xl bg-slate-100 text-slate-800 text-xs font-semibold">{t.views.year}</button>
+            <div className="flex flex-wrap gap-1.5 items-center min-h-7">
+              {selectedDayEntries.length === 0 ? <span className="text-xs text-slate-400">{t.noShiftsDate}</span> :
+                selectedDayEntries.slice(0, 5).map(e => <span key={e.id} className="px-2 py-1 rounded-lg text-white text-xs font-bold"
+                  style={{backgroundColor:e.shift_types?.color || '#3b82f6'}}>{tr(e.shift_types?.short_code)}</span>)}
+              {selectedDayEntries.length > 5 && <span className="text-xs text-slate-500">+{selectedDayEntries.length - 5}</span>}
             </div>
-            {canCreateShiftTypes && (
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                  className="min-h-11 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-sm font-semibold">{t.shiftTypesBtn}</button>
-                <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if (next) setActiveShiftTypeId(null); setHoveredInfo(null); }}
-                  className={`min-h-11 rounded-xl text-sm font-semibold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
-                  {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
-                </button>
-              </div>
-            )}
           </section>
         )}
       </main>
