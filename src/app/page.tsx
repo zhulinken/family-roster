@@ -241,7 +241,6 @@ export default function RosterCalendarPage() {
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
   const [filterUserId, setFilterUserId] = useState<string>('ALL');
 
-  // Shift Type Create/Edit State
   const [showTypeManager, setShowTypeManager] = useState(false);
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [targetOwnerId, setTargetOwnerId] = useState('');
@@ -495,6 +494,17 @@ export default function RosterCalendarPage() {
     }
     if (viewMode === 'year') d.setFullYear(d.getFullYear() + dir);
     setCursorDate(d);
+  };
+
+  const handleSelectMonthDate = (ymd: string) => {
+    setSelectedDate(ymd);
+    const picked = new Date(ymd + 'T00:00:00');
+    if (
+      picked.getMonth() !== cursorDate.getMonth() ||
+      picked.getFullYear() !== cursorDate.getFullYear()
+    ) {
+      setCursorDate(new Date(picked.getFullYear(), picked.getMonth(), 1));
+    }
   };
 
   const handleLogout = async () => {
@@ -772,7 +782,7 @@ export default function RosterCalendarPage() {
                 entriesByDate={entriesByDate}
                 weekdaysShort={t.weekdaysShort}
                 tr={tr}
-                onSelectDate={(ymd) => setSelectedDate(ymd)}
+                onSelectDate={handleSelectMonthDate}
               />
             )}
 
@@ -965,10 +975,18 @@ function MonthGrid({
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayYMD = toYMD(new Date());
 
-  const cells: (number | null)[] = [
-    ...Array(firstDay).fill(null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+  const calendarDays = Array.from({ length: totalCells }, (_, idx) => {
+    const dayOffset = idx - firstDay + 1;
+    const dateObj = new Date(year, month, dayOffset);
+    const isCurrentMonth = dateObj.getMonth() === month;
+    return {
+      ymd: toYMD(dateObj),
+      dayNumber: dateObj.getDate(),
+      isCurrentMonth,
+    };
+  });
 
   return (
     <div>
@@ -978,29 +996,39 @@ function MonthGrid({
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1">
-        {cells.map((day, idx) => {
-          if (!day) return <div key={idx} className="h-20 sm:h-24 bg-slate-50/50 rounded-lg" />;
-          const ymd = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const dayEntries = entriesByDate[ymd] || [];
-          const isSelected = ymd === selectedDate;
-          const isToday = ymd === todayYMD;
+        {calendarDays.map((cell) => {
+          const dayEntries = entriesByDate[cell.ymd] || [];
+          const isSelected = cell.ymd === selectedDate;
+          const isToday = cell.ymd === todayYMD;
 
           return (
             <button
-              key={ymd}
-              onClick={() => onSelectDate(ymd)}
+              key={cell.ymd}
+              onClick={() => onSelectDate(cell.ymd)}
               className={`h-20 sm:h-24 p-1 rounded-lg border text-left flex flex-col overflow-hidden transition ${
-                isSelected ? 'border-blue-600 ring-2 ring-blue-100 bg-blue-50/30' : 'border-slate-100 hover:bg-slate-50'
+                isSelected
+                  ? 'border-blue-600 ring-2 ring-blue-100 bg-blue-50/40'
+                  : cell.isCurrentMonth
+                  ? 'border-slate-200 bg-white hover:bg-slate-50'
+                  : 'border-slate-100 bg-slate-100/80 hover:bg-slate-200/60'
               }`}
             >
               <span
                 className={`text-xs font-semibold w-5 h-5 flex items-center justify-center rounded-full ${
-                  isToday ? 'bg-blue-600 text-white' : 'text-slate-700'
+                  isToday
+                    ? 'bg-blue-600 text-white'
+                    : cell.isCurrentMonth
+                    ? 'text-slate-700'
+                    : 'text-slate-400'
                 }`}
               >
-                {day}
+                {cell.dayNumber}
               </span>
-              <div className="mt-1 space-y-0.5 w-full overflow-y-auto">
+              <div
+                className={`mt-1 space-y-0.5 w-full overflow-y-auto ${
+                  cell.isCurrentMonth ? '' : 'opacity-65'
+                }`}
+              >
                 {dayEntries.map((e) => (
                   <div
                     key={e.id}
@@ -1103,7 +1131,17 @@ function YearGrid({
       {months.map((month) => {
         const firstDay = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const cells = [...Array(firstDay).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+        const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+        const cells = Array.from({ length: totalCells }, (_, idx) => {
+          const dayOffset = idx - firstDay + 1;
+          const d = new Date(year, month, dayOffset);
+          return {
+            ymd: toYMD(d),
+            day: d.getDate(),
+            isCurrentMonth: d.getMonth() === month,
+          };
+        });
 
         return (
           <div key={month} className="border rounded-xl p-2">
@@ -1111,23 +1149,23 @@ function YearGrid({
               {new Date(year, month, 1).toLocaleDateString(locale, { month: 'short' })}
             </p>
             <div className="grid grid-cols-7 gap-0.5 text-[9px] text-center">
-              {cells.map((day, idx) => {
-                if (!day) return <div key={idx} />;
-                const ymd = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const dayEntries = entriesByDate[ymd] || [];
+              {cells.map((cell) => {
+                const dayEntries = entriesByDate[cell.ymd] || [];
                 const bg = dayEntries[0]?.shift_types?.color;
 
                 return (
                   <button
-                    key={ymd}
-                    onClick={() => onPickDay(ymd)}
-                    className="aspect-square rounded flex items-center justify-center font-medium"
+                    key={cell.ymd}
+                    onClick={() => onPickDay(cell.ymd)}
+                    className={`aspect-square rounded flex items-center justify-center font-medium ${
+                      !bg && !cell.isCurrentMonth ? 'bg-slate-100 text-slate-400' : ''
+                    } ${bg && !cell.isCurrentMonth ? 'opacity-65' : ''}`}
                     style={{
-                      backgroundColor: bg || 'transparent',
-                      color: bg ? '#ffffff' : '#334155',
+                      backgroundColor: bg || undefined,
+                      color: bg ? '#ffffff' : cell.isCurrentMonth ? '#334155' : undefined,
                     }}
                   >
-                    {day}
+                    {cell.day}
                   </button>
                 );
               })}
