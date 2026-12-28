@@ -607,15 +607,15 @@ export default function RosterCalendarPage() {
   return (
     <div className="h-[100dvh] flex flex-col bg-slate-50 overflow-hidden select-none">
       <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-2 sm:gap-3">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <div className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">📅</div>
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-3 w-full sm:w-auto">
             <button type="button" onClick={handleToggleMyRosterPrivacy}
               className={`min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border ${me.is_roster_public ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
               {me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
@@ -673,8 +673,8 @@ export default function RosterCalendarPage() {
             {canCreateShiftTypes && <>
               <select aria-label="Shift to place" value={activeShiftTypeId || ''}
                 onChange={(e) => { setIsDeleteMode(false); setActiveShiftTypeId(e.target.value || null); }}
-                className="h-10 min-w-0 max-w-[42%] sm:max-w-[220px] rounded-xl border border-slate-200 bg-white px-2 text-xs sm:text-sm font-semibold">
-                <option value="">{t.shiftTypesBtn}</option>
+                className={`h-10 min-w-0 flex-1 sm:flex-none sm:w-[220px] rounded-xl border px-2 text-xs sm:text-sm font-bold ${activeShiftTypeId && !isDeleteMode ? 'border-blue-500 bg-blue-50 text-blue-900 ring-2 ring-blue-100' : 'border-slate-200 bg-white text-slate-700'}`}>
+                <option value="">＋ Select shift to add</option>
                 {assignableShiftTypes.map(st => <option key={st.id} value={st.id}>{tr(st.short_code)}</option>)}
               </select>
               <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
@@ -686,11 +686,16 @@ export default function RosterCalendarPage() {
             </>}
           </div>
         </section>
+        {(activeShiftType || isDeleteMode) && (
+          <div role="status" className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${isDeleteMode ? 'bg-red-50 text-red-800' : 'bg-blue-50 text-blue-800'}`}>
+            {isDeleteMode ? '🗑 Tap anywhere on a coloured shift to delete it.' : `✚ ${tr(activeShiftType?.short_code)} selected. Tap a calendar day to add this shift.`}
+          </div>
+        )}
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
         <div
           className={`min-h-0 bg-white p-1 sm:p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col ${
             viewMode === 'month'
-              ? 'flex-1 min-h-0 max-h-[470px] sm:max-h-[620px]'
+              ? 'flex-1 min-h-0 max-h-[520px] sm:max-h-[650px]'
               : 'flex-1'
           }`}
         >
@@ -790,23 +795,6 @@ export default function RosterCalendarPage() {
             </div>
           )}
         </div>
-        {viewMode === 'month' && (
-          <section className="h-14 shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm px-2 sm:px-3 flex items-center justify-between gap-2" aria-label="Selected day actions">
-            <div className="min-w-0 flex items-center gap-2">
-              <span className="text-xl" aria-hidden="true">📅</span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold text-slate-500">{t.selectedDateLabel}</p>
-                <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">{new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {canCreateShiftTypes && <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                className="sm:hidden h-9 px-2 rounded-lg border border-blue-200 text-blue-700 text-xs font-bold">✚ {t.shiftTypesBtn}</button>}
-              <button type="button" onClick={() => { setHoveredInfo(null); setShowDayModal(true); }}
-                className="h-9 px-3 rounded-lg bg-blue-600 text-white text-xs font-bold">☷ {t.selectedDateLabel} ({selectedDayEntries.length})</button>
-            </div>
-          </section>
-        )}
       </main>
       {showPeopleFilter && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setShowPeopleFilter(false)}>
@@ -1176,10 +1164,10 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                   onMouseLeave={onLeaveShift}
                   title={`${entry.profiles?.display_name || ''}: ${entry.shift_types?.short_code || ''}`}
                   style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                  className={`relative flex-1 min-h-0 flex items-center justify-center text-white font-extrabold text-center break-all leading-none ${compact ? 'text-[10px] sm:text-xs pt-3 sm:pt-0' : 'text-xs p-1'} ${deletable ? 'cursor-pointer ring-1 ring-inset ring-white/80' : 'hover:brightness-110'}`}>
+                  className={`relative flex-1 min-h-0 flex items-center justify-center text-white font-extrabold text-center break-all leading-none ${compact ? 'text-[10px] sm:text-xs pt-3 sm:pt-0' : 'text-xs p-1'} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
                   <span className="absolute drop-shadow-sm px-0.5 max-w-[28%] truncate"
                     style={{ left: `${(leftTop + rightTop + leftBottom + rightBottom) / 4}%`, top: '50%', transform: 'translate(-50%, -50%)' }}>
-                    {deletable ? '× ' : ''}{tr(entry.shift_types?.short_code)}
+                    {tr(entry.shift_types?.short_code)}
                   </span>
                 </div>
               );
