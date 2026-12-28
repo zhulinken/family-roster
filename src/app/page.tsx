@@ -720,39 +720,11 @@ export default function RosterCalendarPage() {
             </div>
             {canCreateShiftTypes && <>
               <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
-              <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
-                className={`h-10 px-3 rounded-xl text-xs font-bold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
-                🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
-              </button>
+                className="h-10 px-2 sm:px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
+
             </>}
           </div>
         </section>
-        {canCreateShiftTypes && (
-          <section aria-label="Choose a shift to place" className="shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm py-1.5 px-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="shrink-0 text-[11px] font-bold text-slate-500">▦</span>
-              <div role="group" aria-label="Swipe to choose a shift" className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                {assignableShiftTypes.map(st => {
-                  const chosen = !isDeleteMode && activeShiftTypeId === st.id;
-                  const owner = profiles.find(p => p.id === st.user_id);
-                  return (
-                    <button type="button" key={st.id} aria-pressed={chosen}
-                      title={`${owner?.display_name || ''}: ${st.name}`}
-                      onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
-                      style={{ backgroundColor: st.color }}
-                      className={`shrink-0 min-h-9 rounded-lg px-3 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
-                      {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{tr(st.short_code)} {chosen ? '✓' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-              {activeShiftTypeId && !isDeleteMode && <button type="button" onClick={() => setActiveShiftTypeId(null)}
-                aria-label="Clear selected shift" className="shrink-0 h-9 w-9 rounded-lg bg-slate-100 text-slate-600 font-bold">✕</button>}
-            </div>
-          </section>
-        )}
         {(activeShiftType || isDeleteMode) && (
           <div role="status" className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${isDeleteMode ? 'bg-red-50 text-red-800' : 'bg-blue-50 text-blue-800'}`}>
             {isDeleteMode ? '🗑 Tap anywhere on a coloured shift to delete it.' : `✚ ${tr(activeShiftType?.short_code)} selected. Tap a calendar day to add this shift.`}
@@ -863,6 +835,37 @@ export default function RosterCalendarPage() {
           )}
         </div>
       </main>
+        {canCreateShiftTypes && (
+          <section aria-label="Choose a shift to place" className="w-full border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(15,23,42,0.06)] px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-2 min-w-0 max-w-none mx-auto">
+              <span className="shrink-0 text-[11px] font-bold text-slate-500">▦</span>
+              <div role="group" aria-label="Swipe to choose a shift" className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                {assignableShiftTypes.map(st => {
+                  const chosen = !isDeleteMode && activeShiftTypeId === st.id;
+                  const owner = profiles.find(p => p.id === st.user_id);
+                  return (
+                    <button type="button" key={st.id} aria-pressed={chosen}
+                      title={`${owner?.display_name || ''}: ${st.name}`}
+                      onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
+                      style={{ backgroundColor: st.color }}
+                      className={`shrink-0 min-h-9 rounded-lg px-3 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
+                      {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{tr(st.short_code)} {chosen ? '✓' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+              {activeShiftTypeId && !isDeleteMode && <button type="button" onClick={() => setActiveShiftTypeId(null)}
+                aria-label="Clear selected shift" className="shrink-0 h-9 w-9 rounded-lg bg-slate-100 text-slate-600 font-bold">✕</button>}
+              <div className="shrink-0 border-l border-slate-200 pl-2 ml-auto">
+              <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
+                className={`shrink-0 h-10 px-3 rounded-xl text-xs font-bold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+              </button>
+              </div>
+            </div>
+          </section>
+        )}
       {showPeopleFilter && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setShowPeopleFilter(false)}>
           <div role="dialog" aria-modal="true" aria-label="Visible rosters" onClick={e => e.stopPropagation()}
