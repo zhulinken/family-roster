@@ -681,26 +681,27 @@ export default function RosterCalendarPage() {
           </div>
         </section>
         {canCreateShiftTypes && (
-          <section aria-label="Choose a shift to place" className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-[11px] font-semibold text-slate-500 mr-1">✚ Shift:</span>
-              {assignableShiftTypes.map(st => {
-                const chosen = !isDeleteMode && activeShiftTypeId === st.id;
-                const owner = profiles.find(p => p.id === st.user_id);
-                return (
-                  <button type="button" key={st.id} aria-pressed={chosen}
-                    title={`${owner?.display_name || ''}: ${st.name}`}
-                    onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
-                    style={{ backgroundColor: st.color }}
-                    className={`min-h-9 rounded-lg px-2.5 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90 hover:opacity-100'}`}>
-                    {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{tr(st.short_code)} {chosen ? '✓' : ''}
-                  </button>
-                );
-              })}
-              {activeShiftTypeId && !isDeleteMode && (
-                <button type="button" onClick={() => setActiveShiftTypeId(null)}
-                  className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-600">✕</button>
-              )}
+          <section aria-label="Choose a shift to place" className="shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm py-1.5 px-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="shrink-0 text-[11px] font-bold text-slate-500">✚</span>
+              <div role="group" aria-label="Swipe to choose a shift" className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+                {assignableShiftTypes.map(st => {
+                  const chosen = !isDeleteMode && activeShiftTypeId === st.id;
+                  const owner = profiles.find(p => p.id === st.user_id);
+                  return (
+                    <button type="button" key={st.id} aria-pressed={chosen}
+                      title={`${owner?.display_name || ''}: ${st.name}`}
+                      onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
+                      style={{ backgroundColor: st.color }}
+                      className={`shrink-0 min-h-9 rounded-lg px-3 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
+                      {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{tr(st.short_code)} {chosen ? '✓' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+              {activeShiftTypeId && !isDeleteMode && <button type="button" onClick={() => setActiveShiftTypeId(null)}
+                aria-label="Clear selected shift" className="shrink-0 h-9 w-9 rounded-lg bg-slate-100 text-slate-600 font-bold">✕</button>}
             </div>
           </section>
         )}
@@ -1135,8 +1136,7 @@ export default function RosterCalendarPage() {
 
 /* ---------------- HORIZONTALLY DIVIDED MULTI-SHIFT BLOCKS + HOVER DETAILS ---------------- */
 
-// Different users occupy side-by-side columns; shifts for the same user
-// are stacked top-to-bottom. This keeps short codes legible and distinct.
+// Full-width horizontal bands grouped by user, with owner markers and separators.
 function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
   onDeleteEntry, onHoverShift, onLeaveShift, compact = false,
 }: {
@@ -1153,22 +1153,28 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
     userId,
     shifts: entries.filter((entry) => entry.user_id === userId),
   }));
+  // Keep all shifts full-width for readable codes, but group by owner.
+  // A thicker boundary and owner-coloured marker distinguish each group.
   return (
-    <div className="flex-1 min-h-0 w-full flex overflow-hidden divide-x-2 divide-white/90">
-      {groups.map(group => (
-        <div key={group.userId} className="flex-1 min-w-0 flex flex-col divide-y-2 divide-white/80">
-          {group.shifts.map(entry => {
+    <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+      {groups.map((group, groupIndex) => (
+        <div key={group.userId}
+          className={`min-h-0 flex flex-col ${groupIndex > 0 ? 'border-t-[3px] border-white' : ''}`}
+          style={{ flex: group.shifts.length }}>
+          {group.shifts.map((entry, shiftIndex) => {
             const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
+            const ownerName = entry.profiles?.display_name || '';
             return (
               <div key={entry.id}
                 onClick={ev => onDeleteEntry(ev, entry)}
                 onMouseEnter={ev => onHoverShift(ev, entry)}
                 onMouseMove={ev => onHoverShift(ev, entry)}
                 onMouseLeave={onLeaveShift}
-                title={`${entry.profiles?.display_name || ''}: ${entry.shift_types?.short_code || ''}`}
-                style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                className={`relative flex-1 min-h-0 flex items-center justify-center px-0.5 ${compact ? 'pt-3 sm:pt-0' : 'py-1'} text-white text-[10px] sm:text-xs font-extrabold leading-tight ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
-                <span className="block w-full text-center break-words overflow-hidden drop-shadow-sm" style={{ overflowWrap: 'anywhere' }}>
+                title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
+                style={{ backgroundColor: entry.shift_types?.color || '#3b82f6', borderLeft: `4px solid ${entry.profiles?.color || '#334155'}` }}
+                className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-extrabold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                {shiftIndex === 0 && <span aria-hidden="true" className="absolute left-1 top-0.5 text-[8px] sm:text-[9px] leading-none font-bold bg-black/25 rounded px-0.5 max-w-[30%] truncate">{ownerName}</span>}
+                <span className="block w-full text-center whitespace-nowrap overflow-hidden text-ellipsis drop-shadow-sm pt-1 sm:pt-0">
                   {tr(entry.shift_types?.short_code)}
                 </span>
               </div>
