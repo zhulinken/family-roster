@@ -797,7 +797,13 @@ export default function RosterCalendarPage() {
         </section>
 
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
-        <div className="flex-1 min-h-0 bg-white p-0.5 sm:p-2 rounded-lg border flex flex-col">
+        <div
+          className={`min-h-0 bg-white p-0.5 sm:p-2 rounded-lg border flex flex-col ${
+            viewMode === 'month'
+              ? 'flex-none h-[min(64dvh,480px)] sm:h-[min(68dvh,560px)]'
+              : 'flex-1'
+          }`}
+        >
           {viewMode === 'month' && (
             <MonthGrid
               cursorDate={cursorDate}
