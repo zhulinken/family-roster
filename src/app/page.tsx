@@ -740,14 +740,13 @@ export default function RosterCalendarPage() {
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 ml-auto">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button type="button" onClick={() => setShowPeopleFilter(true)}
               aria-label="Choose whose roster is visible"
-              className="sm:hidden h-9 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
+              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
               👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
             </button>
-            <div className="hidden sm:flex items-center gap-1 max-w-[40vw] overflow-x-auto">
+            <div className="hidden sm:flex items-center gap-1 max-w-[38vw] overflow-x-auto">
               <button type="button" onClick={() => setVisibleUserIds(visibleProfiles.map(p => p.id))}
                 className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
@@ -763,25 +762,45 @@ export default function RosterCalendarPage() {
 
             </>}
           </div>
-          </div>
           <div className="hidden sm:flex items-center justify-end gap-1.5 sm:gap-3">
             <button type="button" onClick={handleToggleMyRosterPrivacy}
               className={`min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border ${me.is_roster_public ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
               {me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
             </button>
-            <select aria-label="Language" value={lang} onChange={(e) => handleLanguageC        <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
+            <select aria-label="Language" value={lang} onChange={(e) => handleLanguageChange(e.target.value as Lang)}
+              className="min-h-9 rounded-lg border border-slate-200 bg-white px-1.5 text-xs font-semibold">
+              <option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option>
+            </select>
+            {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+            <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">↪ {t.logoutBtn}</button>
+          </div>
+          <button type="button" onClick={() => setShowMobileMenu(v => !v)}
+            aria-label="Open roster settings" aria-expanded={showMobileMenu}
+            className="sm:hidden h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 text-xl font-bold">☰</button>
+        </div>
+        {showMobileMenu && <div className="sm:hidden mt-2 rounded-xl border border-slate-200 bg-white p-2 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleToggleMyRosterPrivacy}
+            className="h-10 px-3 rounded-lg bg-slate-100 text-xs font-semibold">{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
+          <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
+            className="h-10 rounded-lg border px-2 text-xs font-semibold"><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
+          {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg bg-slate-100 px-3 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+          <button type="button" onClick={handleLogout} className="h-10 rounded-lg bg-slate-100 px-3 text-xs font-semibold">↪ {t.logoutBtn}</button>
+        </div>}
+      </header>
+      <main className="flex-1 flex flex-col min-h-0 max-w-none w-full mx-auto px-0 sm:px-1 py-0.5 gap-0.5">
+        <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
                 className="h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
-              <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-blue-800 truncate">
+              <span className="text-xl sm:text-2xl font-extrabold text-blue-800 truncate">
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
                   ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
                   : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
               </span>
             </div>
-            <div className="hidden sm:flex rounded-xl bg-slate-100 p-1 gap-1 ml-auto">
+            <div className="hidden sm:flex ml-auto rounded-xl bg-slate-100 p-1 gap-1">
               {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
                 <button type="button" key={mode} onClick={() => setViewMode(mode)}
                   className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow text-blue-700' : 'text-slate-600'}`}>
@@ -793,33 +812,7 @@ export default function RosterCalendarPage() {
               className="sm:hidden ml-auto h-10 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold">
               {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
             </select>
-            <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 text-lg font-bold">›</button>
-          </div>
-        </section>
-ex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">‹</button>
-              <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
-                className="h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
-              <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">›</button>
-              <span className="text-sm sm:text-lg font-bold text-slate-900 truncate">
-                {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
-                  ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
-                  : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
-              </span>
-            </div>
-            <div className="hidden sm:flex rounded-xl bg-slate-100 p-1 gap-1">
-              {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
-                <button type="button" key={mode} onClick={() => setViewMode(mode)}
-                  className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow text-blue-700' : 'text-slate-600'}`}>
-                  {t.views[mode]}
-                </button>
-              ))}
-            </div>
-            <select aria-label="Calendar view" value={viewMode} onChange={(e) => setViewMode(e.target.value as ViewMode)}
-              className="sm:hidden h-10 rounded-xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold">
-              {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
-            </select>
+            <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">›</button>
           </div>
         </section>
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
@@ -946,7 +939,7 @@ ex items-center justify-between gap-2">
                       title={`${owner?.display_name || ''}: ${st.name}`}
                       onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
                       style={{ backgroundColor: st.color }}
-                      className={`shrink-0 min-h-9 rounded-lg px-3 py-1 text-white text-xs font-normal shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
+                      className={`shrink-0 min-h-9 rounded-lg px-3 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
                       {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{tr(st.short_code)} {chosen ? '✓' : ''}
                     </button>
                   );
