@@ -2,18 +2,32 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { usernameToEmail } from '@/lib/supabase';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const secretKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+// Admin client using sb_secret_ key (bypasses RLS for user creation/deletion)
+const supabaseAdmin = createClient(supabaseUrl, secretKey, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false,
+  },
+});
 
 async function verifyUserManager(req: NextRequest) {
   const token = req.headers.get('Authorization')?.replace('Bearer ', '');
   if (!token) return null;
 
-  const { data: { user } } = await supabaseAdmin.auth.getUser(token);
-  if (!user) return null;
+  // Verify the logged-in user's JWT using the publishable key client
+  const supabaseAuthCheck = createClient(supabaseUrl, publishableKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 
+  const { data: { user }, error } = await supabaseAuthCheck.auth.getUser();
+  if (error || !user) return null;
+
+  // Check admin privilege using the secret key admin client
   const { data: profile } = await supabaseAdmin
     .from('profiles')
     .select('can_manage_users')
@@ -23,6 +37,7 @@ async function verifyUserManager(req: NextRequest) {
   return profile?.can_manage_users ? user : null;
 }
 
+// CREATE USER
 export async function POST(req: NextRequest) {
   if (!(await verifyUserManager(req))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
@@ -63,6 +78,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ success: true });
 }
 
+// UPDATE USER & PRIVILEGES
 export async function PATCH(req: NextRequest) {
   const adminUser = await verifyUserManager(req);
   if (!adminUser) {
@@ -104,6 +120,7 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json({ success: true });
 }
 
+// DELETE USER
 export async function DELETE(req: NextRequest) {
   const adminUser = await verifyUserManager(req);
   if (!adminUser) {
