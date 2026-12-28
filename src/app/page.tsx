@@ -272,6 +272,7 @@ export default function RosterCalendarPage() {
   const [typeError, setTypeError] = useState('');
 
   const [entryNotes, setEntryNotes] = useState('');
+  const calendarElementRef = useRef<HTMLDivElement | null>(null);
   const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
   const suppressCalendarClickUntilRef = useRef(0);
   const router = useRouter();
@@ -686,6 +687,21 @@ export default function RosterCalendarPage() {
       d.setFullYear(d.getFullYear() + dir);
     }
     setCursorDate(d);
+    // Subtle directional slide and fade after the new period renders.
+    if (typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      window.requestAnimationFrame(() => {
+        const element = calendarElementRef.current;
+        if (!element) return;
+        element.getAnimations().forEach(animation => animation.cancel());
+        element.animate(
+          [
+            { transform: `translateX(${dir > 0 ? 22 : -22}px)`, opacity: 0.65 },
+            { transform: 'translateX(0)', opacity: 1 },
+          ],
+          { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      });
+    }
   };
 
   const handleCalendarTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -799,13 +815,9 @@ export default function RosterCalendarPage() {
             </>}
           </div>
         </section>
-        {(activeShiftType || isDeleteMode) && (
-          <div role="status" className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${isDeleteMode ? 'bg-red-50 text-red-800' : 'bg-blue-50 text-blue-800'}`}>
-            {isDeleteMode ? '🗑 Tap anywhere on a coloured shift to delete it.' : `✚ ${tr(activeShiftType?.short_code)} selected. Tap a calendar day to add this shift.`}
-          </div>
-        )}
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
         <div
+          ref={calendarElementRef}
           onTouchStart={handleCalendarTouchStart}
           onTouchEnd={handleCalendarTouchEnd}
           onTouchCancel={() => { touchOriginRef.current = null; }}
