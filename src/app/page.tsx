@@ -88,7 +88,7 @@ const TRANSLATIONS: Record<
 > = {
   en: {
     appTitle: 'Roster',
-    shiftTypesBtn: '+ Shifts',
+    shiftTypesBtn: 'Shifts',
     closeBtn: 'Close',
     usersBtn: 'Users',
     logoutBtn: 'Exit',
@@ -117,7 +117,7 @@ const TRANSLATIONS: Record<
     todayBtn: 'Today',
     showAllBtn: 'All',
     views: { month: 'M', week: 'W', day: 'D', year: 'Y' },
-    weekdaysShort: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
+    weekdaysShort: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
     scheduleFor: 'Schedule for',
     noShiftsDay: 'No shifts rostered on this day.',
     removeBtn: 'Remove',
@@ -132,7 +132,7 @@ const TRANSLATIONS: Record<
   },
   zh: {
     appTitle: '排班',
-    shiftTypesBtn: '+ 班次',
+    shiftTypesBtn: '班次',
     closeBtn: '关闭',
     usersBtn: '用户',
     logoutBtn: '退出',
@@ -161,7 +161,7 @@ const TRANSLATIONS: Record<
     todayBtn: '今',
     showAllBtn: '全部',
     views: { month: '月', week: '周', day: '日', year: '年' },
-    weekdaysShort: ['日', '一', '二', '三', '四', '五', '六'],
+    weekdaysShort: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     scheduleFor: '排班详情：',
     noShiftsDay: '当天暂无排班。',
     removeBtn: '移除',
@@ -176,7 +176,7 @@ const TRANSLATIONS: Record<
   },
   ja: {
     appTitle: 'シフト',
-    shiftTypesBtn: '+ 種別',
+    shiftTypesBtn: '種別',
     closeBtn: '閉じる',
     usersBtn: 'ユーザー',
     logoutBtn: '終了',
@@ -205,7 +205,7 @@ const TRANSLATIONS: Record<
     todayBtn: '今日',
     showAllBtn: '全員',
     views: { month: '月', week: '週', day: '日', year: '年' },
-    weekdaysShort: ['日', '月', '火', '水', '木', '金', '土'],
+    weekdaysShort: ['月', '火', '水', '木', '金', '土', '日'],
     scheduleFor: 'スケジュール：',
     noShiftsDay: 'この日のシフトはありません。',
     removeBtn: '削除',
@@ -247,6 +247,7 @@ export default function RosterCalendarPage() {
 
   const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
   const [showPeopleFilter, setShowPeopleFilter] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const [activeShiftTypeId, setActiveShiftTypeId] = useState<string | null>(null);
   const [isDeleteMode, setIsDeleteMode] = useState(false);
@@ -607,15 +608,15 @@ export default function RosterCalendarPage() {
   return (
     <div className="h-[100dvh] flex flex-col bg-slate-50 overflow-hidden select-none">
       <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+        <div className="w-full mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg">📅</div>
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.display_name}</p>
             </div>
           </div>
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-3 w-full sm:w-auto">
+          <div className="hidden sm:flex items-center justify-end gap-1.5 sm:gap-3">
             <button type="button" onClick={handleToggleMyRosterPrivacy}
               className={`min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border ${me.is_roster_public ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
               {me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
@@ -627,9 +628,20 @@ export default function RosterCalendarPage() {
             {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
             <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">↪ {t.logoutBtn}</button>
           </div>
+          <button type="button" onClick={() => setShowMobileMenu(v => !v)}
+            aria-label="Open roster settings" aria-expanded={showMobileMenu}
+            className="sm:hidden h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 text-xl font-bold">☰</button>
         </div>
+        {showMobileMenu && <div className="sm:hidden mt-2 rounded-xl border border-slate-200 bg-white p-2 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={handleToggleMyRosterPrivacy}
+            className="h-10 px-3 rounded-lg bg-slate-100 text-xs font-semibold">{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
+          <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
+            className="h-10 rounded-lg border px-2 text-xs font-semibold"><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
+          {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg bg-slate-100 px-3 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+          <button type="button" onClick={handleLogout} className="h-10 rounded-lg bg-slate-100 px-3 text-xs font-semibold">↪ {t.logoutBtn}</button>
+        </div>}
       </header>
-      <main className="flex-1 flex flex-col min-h-0 max-w-7xl w-full mx-auto px-2 sm:px-5 py-1.5 gap-1.5">
+      <main className="flex-1 flex flex-col min-h-0 max-w-none w-full mx-auto px-0.5 sm:px-3 py-1 gap-1">
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-2 sm:p-3 shrink-0 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -672,7 +684,7 @@ export default function RosterCalendarPage() {
             </div>
             {canCreateShiftTypes && <>
               <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
-                className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">✚ {t.shiftTypesBtn}</button>
+                className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.shiftTypesBtn}</button>
               <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
                 className={`h-10 px-3 rounded-xl text-xs font-bold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
                 🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
@@ -683,7 +695,7 @@ export default function RosterCalendarPage() {
         {canCreateShiftTypes && (
           <section aria-label="Choose a shift to place" className="shrink-0 rounded-xl border border-slate-200 bg-white shadow-sm py-1.5 px-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="shrink-0 text-[11px] font-bold text-slate-500">✚</span>
+              <span className="shrink-0 text-[11px] font-bold text-slate-500">▦</span>
               <div role="group" aria-label="Swipe to choose a shift" className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                 {assignableShiftTypes.map(st => {
@@ -714,7 +726,7 @@ export default function RosterCalendarPage() {
         <div
           className={`min-h-0 bg-white p-1 sm:p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col ${
             viewMode === 'month'
-              ? 'flex-1 min-h-0 max-h-[520px] sm:max-h-[650px]'
+              ? 'flex-1 min-h-0'
               : 'flex-1'
           }`}
         >
@@ -1174,7 +1186,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6', borderLeft: `4px solid ${entry.profiles?.color || '#334155'}` }}
                 className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-extrabold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
                 {shiftIndex === 0 && <span aria-hidden="true" className="absolute left-1 top-0.5 text-[8px] sm:text-[9px] leading-none font-bold bg-black/25 rounded px-0.5 max-w-[30%] truncate">{ownerName}</span>}
-                <span className="block w-full text-center whitespace-nowrap overflow-hidden text-ellipsis drop-shadow-sm pt-1 sm:pt-0">
+                <span className="block w-full text-center whitespace-normal break-words drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(9px, 1.7vw, 14px)', overflowWrap: 'anywhere' }}>
                   {tr(entry.shift_types?.short_code)}
                 </span>
               </div>
@@ -1215,7 +1227,7 @@ function MonthGrid({
 }) {
   const year = cursorDate.getFullYear();
   const month = cursorDate.getMonth();
-  const firstDay = new Date(year, month, 1).getDay();
+  const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayYMD = toYMD(new Date());
 
@@ -1235,14 +1247,14 @@ function MonthGrid({
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="grid grid-cols-7 text-center text-[10px] sm:text-xs font-bold text-slate-600 pb-0.5 shrink-0">
+      <div className="grid grid-cols-7 text-center text-[9px] sm:text-xs font-bold text-slate-600 pb-0.5 shrink-0">
         {weekdaysShort.map((d, idx) => (
           <div key={idx}>{d}</div>
         ))}
       </div>
 
       <div
-        className="flex-1 min-h-0 grid grid-cols-7 gap-px sm:gap-1"
+        className="flex-1 min-h-0 grid grid-cols-7 gap-px sm:gap-0.5"
         style={{
           gridTemplateRows: `repeat(${numRows}, minmax(0, 1fr))`,
         }}
@@ -1276,7 +1288,7 @@ function MonthGrid({
             >
               {/* Date Number Badge Overlaid in Top-Left Corner */}
               <span
-                className={`absolute top-0.5 left-0.5 z-10 pointer-events-none text-[10px] sm:text-xs font-bold w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full ${
+                className={`absolute top-0.5 left-0.5 z-10 pointer-events-none text-[11px] sm:text-xs font-bold w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded-full ${
                   isToday
                     ? 'bg-blue-600 text-white shadow'
                     : hasShifts
@@ -1337,7 +1349,7 @@ function WeekGrid({
   onLeaveShift: () => void;
 }) {
   const startOfWeek = new Date(cursorDate);
-  startOfWeek.setDate(cursorDate.getDate() - cursorDate.getDay());
+  startOfWeek.setDate(cursorDate.getDate() - ((cursorDate.getDay() + 6) % 7));
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(startOfWeek);
@@ -1407,7 +1419,7 @@ function YearGrid({
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
       {months.map((month) => {
-        const firstDay = new Date(year, month, 1).getDay();
+        const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
 
