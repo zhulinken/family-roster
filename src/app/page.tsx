@@ -695,10 +695,10 @@ export default function RosterCalendarPage() {
         element.getAnimations().forEach(animation => animation.cancel());
         element.animate(
           [
-            { transform: `translateX(${dir > 0 ? 22 : -22}px)`, opacity: 0.65 },
-            { transform: 'translateX(0)', opacity: 1 },
+            { transform: `perspective(1000px) rotateY(${dir > 0 ? 42 : -42}deg) scale(0.94)`, opacity: 0.35, filter: 'brightness(0.88)', transformOrigin: dir > 0 ? 'left center' : 'right center' },
+            { transform: 'perspective(1000px) rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)', transformOrigin: dir > 0 ? 'left center' : 'right center' },
           ],
-          { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          { duration: 480, easing: 'cubic-bezier(0.18, 0.8, 0.2, 1)' },
         );
       });
     }
