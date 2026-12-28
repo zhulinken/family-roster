@@ -65,8 +65,8 @@ const TRANSLATIONS: Record<
     endLabel: string;
     allDayText: string;
     todayBtn: string;
-    everyoneRoster: string;
-    userRosterSuffix: string;
+    showPeopleLabel: string;
+    showAllBtn: string;
     views: Record<ViewMode, string>;
     weekdaysShort: string[];
     scheduleFor: string;
@@ -75,7 +75,10 @@ const TRANSLATIONS: Record<
     selectedDateLabel: string;
     rosteredShiftsLabel: string;
     noShiftsDate: string;
-    tapToAddLabel: string;
+    paintBrushLabel: string;
+    paintBrushActiveHint: string;
+    paintBrushOffHint: string;
+    stopPaintingBtn: string;
     notePlaceholder: string;
     hintCreateTypes: string;
     confirmDeleteType: string;
@@ -109,18 +112,21 @@ const TRANSLATIONS: Record<
     endLabel: 'End:',
     allDayText: 'All Day',
     todayBtn: 'Today',
-    everyoneRoster: "Everyone's Roster",
-    userRosterSuffix: "'s Roster",
+    showPeopleLabel: 'Show on Calendar:',
+    showAllBtn: 'All',
     views: { month: 'Month', week: 'Week', day: 'Day', year: 'Year' },
     weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     scheduleFor: 'Schedule for',
     noShiftsDay: 'No shifts rostered on this day.',
     removeBtn: 'Remove',
     selectedDateLabel: 'Selected Date',
-    rosteredShiftsLabel: 'Rostered Shifts',
+    rosteredShiftsLabel: 'Rostered Shifts on Selected Day',
     noShiftsDate: 'No shifts on this date.',
-    tapToAddLabel: 'Tap to Add Shift to This Day',
-    notePlaceholder: 'Optional note (e.g. Swap, Overtime)...',
+    paintBrushLabel: 'Quick-Place Shift (Pick Shift → Tap Day):',
+    paintBrushActiveHint: 'Selected! Tap any day on the calendar to place this shift (tap again to add multiple).',
+    paintBrushOffHint: 'Select a shift below, then tap any day on the calendar to place it.',
+    stopPaintingBtn: 'Done Placing',
+    notePlaceholder: 'Optional note before placing...',
     hintCreateTypes: 'Click + Shift Types at the top to create your colored shifts first.',
     confirmDeleteType: 'Delete this shift type? Any calendar days using it will also be removed.',
     loading: 'Loading roster...',
@@ -152,18 +158,21 @@ const TRANSLATIONS: Record<
     endLabel: '结束：',
     allDayText: '全天',
     todayBtn: '今天',
-    everyoneRoster: '所有人的排班',
-    userRosterSuffix: ' 的排班',
+    showPeopleLabel: '显示人员排班：',
+    showAllBtn: '全部',
     views: { month: '月', week: '周', day: '日', year: '年' },
     weekdaysShort: ['日', '一', '二', '三', '四', '五', '六'],
     scheduleFor: '排班详情：',
     noShiftsDay: '当天暂无排班。',
     removeBtn: '移除',
     selectedDateLabel: '已选日期',
-    rosteredShiftsLabel: '当天已排班次',
+    rosteredShiftsLabel: '已选日期班次',
     noShiftsDate: '此日期暂无班次。',
-    tapToAddLabel: '点击下方班次添加到当天',
-    notePlaceholder: '可选备注（例如：换班、加班）...',
+    paintBrushLabel: '快速排班（先选班次 → 再点日历日期）：',
+    paintBrushActiveHint: '已选中！直接点击日历上的任意日期即可添加（可重复点击添加多个班次）。',
+    paintBrushOffHint: '请先在下方选择一个班次，然后点击日历日期放置。',
+    stopPaintingBtn: '完成放置',
+    notePlaceholder: '放置前可选备注...',
     hintCreateTypes: '请先点击顶部的“+ 班次类型”创建您的彩色班次。',
     confirmDeleteType: '确定删除此班次类型？日历中使用该班次的记录也会一并删除。',
     loading: '正在加载排班表...',
@@ -195,18 +204,21 @@ const TRANSLATIONS: Record<
     endLabel: '終了：',
     allDayText: '終日',
     todayBtn: '今日',
-    everyoneRoster: '全員のシフト',
-    userRosterSuffix: ' のシフト',
+    showPeopleLabel: '表示ユーザー：',
+    showAllBtn: '全員',
     views: { month: '月', week: '週', day: '日', year: '年' },
     weekdaysShort: ['日', '月', '火', '水', '木', '金', '土'],
     scheduleFor: 'スケジュール：',
     noShiftsDay: 'この日のシフトはありません。',
     removeBtn: '削除',
     selectedDateLabel: '選択中の日付',
-    rosteredShiftsLabel: '登録済みシフト',
+    rosteredShiftsLabel: '選択日のシフト',
     noShiftsDate: 'この日にシフトはありません。',
-    tapToAddLabel: 'タップしてこの日にシフトを追加',
-    notePlaceholder: 'メモ（任意：交代、残業など）...',
+    paintBrushLabel: 'クイック配置（シフト選択 → 日付をタップ）：',
+    paintBrushActiveHint: '選択中！カレンダーの日付をタップして配置（複数追加可能）。',
+    paintBrushOffHint: '下のシフトを選んでから、カレンダーの日付をタップしてください。',
+    stopPaintingBtn: '配置終了',
+    notePlaceholder: '配置前のメモ（任意）...',
     hintCreateTypes: '先に上部の「+ シフト種別」からシフトを作成してください。',
     confirmDeleteType: 'このシフト種別を削除しますか？カレンダー上の該当シフトも削除されます。',
     loading: '読み込み中...',
@@ -224,6 +236,20 @@ const toYMD = (d: Date) => {
 
 const formatTime = (t: string | null, allDayText: string) => (t ? t.slice(0, 5) : allDayText);
 
+// Build CSS background style filling the entire day cell (supports 1 or multiple shift colors)
+function getFullCellBackground(dayEntries: RosterEntry[]): React.CSSProperties {
+  if (dayEntries.length === 0) return {};
+  const colors = dayEntries.map((e) => e.shift_types?.color || '#3b82f6');
+  if (colors.length === 1) {
+    return { backgroundColor: colors[0] };
+  }
+  const step = 100 / colors.length;
+  const stops = colors
+    .map((c, idx) => `${c} ${idx * step}%, ${c} ${(idx + 1) * step}%`)
+    .join(', ');
+  return { background: `linear-gradient(135deg, ${stops})` };
+}
+
 export default function RosterCalendarPage() {
   const [me, setMe] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -239,8 +265,14 @@ export default function RosterCalendarPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
-  const [filterUserId, setFilterUserId] = useState<string>('ALL');
 
+  // Multi-user toggle visibility (Set of visible user IDs)
+  const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
+
+  // Active shift brush (pick a shift type -> click any day block to place it)
+  const [activeShiftTypeId, setActiveShiftTypeId] = useState<string | null>(null);
+
+  // Shift Type Create/Edit State
   const [showTypeManager, setShowTypeManager] = useState(false);
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [targetOwnerId, setTargetOwnerId] = useState('');
@@ -328,13 +360,18 @@ export default function RosterCalendarPage() {
     };
   }, [lang, shiftTypes, entries, dynamicDict]);
 
-  const loadAll = async () => {
+  const loadAll = async (initializeUsers = false) => {
     const [{ data: pData }, { data: stData }, { data: reData }] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('shift_types').select('*').order('created_at'),
-      supabase.from('roster_entries').select('*, shift_types(*), profiles(*)'),
+      supabase.from('roster_entries').select('*, shift_types(*), profiles(*)').order('created_at'),
     ]);
-    if (pData) setProfiles(pData);
+    if (pData) {
+      setProfiles(pData);
+      if (initializeUsers) {
+        setVisibleUserIds(pData.map((p: Profile) => p.id));
+      }
+    }
     if (stData) setShiftTypes(stData);
     if (reData) setEntries(reData);
   };
@@ -353,15 +390,15 @@ export default function RosterCalendarPage() {
       if (!myProfile) return router.push('/login');
       setMe(myProfile);
       setTargetOwnerId(myProfile.id);
-      await loadAll();
+      await loadAll(true);
     };
 
     init();
 
     const channel = supabase
       .channel('roster-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, loadAll)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, loadAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, () => loadAll(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, () => loadAll(false))
       .subscribe();
 
     return () => {
@@ -384,10 +421,15 @@ export default function RosterCalendarPage() {
     return [];
   }, [me, shiftTypes]);
 
+  const activeShiftType = useMemo(
+    () => assignableShiftTypes.find((st) => st.id === activeShiftTypeId) || null,
+    [assignableShiftTypes, activeShiftTypeId]
+  );
+
+  // Filter entries by toggled user visibility
   const visibleEntries = useMemo(() => {
-    if (filterUserId === 'ALL') return entries;
-    return entries.filter((e) => e.user_id === filterUserId);
-  }, [entries, filterUserId]);
+    return entries.filter((e) => visibleUserIds.includes(e.user_id));
+  }, [entries, visibleUserIds]);
 
   const entriesByDate = useMemo(() => {
     const map: Record<string, RosterEntry[]> = {};
@@ -397,6 +439,12 @@ export default function RosterCalendarPage() {
     }
     return map;
   }, [visibleEntries]);
+
+  const toggleUserVisibility = (userId: string) => {
+    setVisibleUserIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+    );
+  };
 
   const resetTypeForm = () => {
     setEditingTypeId(null);
@@ -452,7 +500,7 @@ export default function RosterCalendarPage() {
     }
 
     resetTypeForm();
-    await loadAll();
+    await loadAll(false);
   };
 
   const handleDeleteShiftType = async (id: string) => {
@@ -464,24 +512,46 @@ export default function RosterCalendarPage() {
       return;
     }
     if (editingTypeId === id) resetTypeForm();
-    await loadAll();
+    if (activeShiftTypeId === id) setActiveShiftTypeId(null);
+    await loadAll(false);
   };
 
-  const handleAttachShift = async (st: ShiftType) => {
+  // Place selected shift type onto target date (supports multiple shifts per day)
+  const placeShiftOnDate = async (st: ShiftType, dateYMD: string) => {
     if (!canEditUserRoster(st.user_id)) return;
+    // Automatically ensure the shift owner's layer is visible on calendar
+    if (!visibleUserIds.includes(st.user_id)) {
+      setVisibleUserIds((prev) => [...prev, st.user_id]);
+    }
     await supabase.from('roster_entries').insert({
       user_id: st.user_id,
       shift_type_id: st.id,
-      shift_date: selectedDate,
+      shift_date: dateYMD,
       notes: entryNotes.trim() || null,
     });
-    setEntryNotes('');
-    await loadAll();
+    await loadAll(false);
+  };
+
+  // Clicking any day block selects it AND places the active shift type if one is chosen
+  const handleDayBlockClick = async (ymd: string, adjustMonth = false) => {
+    setSelectedDate(ymd);
+    if (adjustMonth) {
+      const picked = new Date(ymd + 'T00:00:00');
+      if (
+        picked.getMonth() !== cursorDate.getMonth() ||
+        picked.getFullYear() !== cursorDate.getFullYear()
+      ) {
+        setCursorDate(new Date(picked.getFullYear(), picked.getMonth(), 1));
+      }
+    }
+    if (activeShiftType) {
+      await placeShiftOnDate(activeShiftType, ymd);
+    }
   };
 
   const handleRemoveEntry = async (entryId: string) => {
     await supabase.from('roster_entries').delete().eq('id', entryId);
-    await loadAll();
+    await loadAll(false);
   };
 
   const stepDate = (dir: -1 | 1) => {
@@ -496,17 +566,6 @@ export default function RosterCalendarPage() {
     setCursorDate(d);
   };
 
-  const handleSelectMonthDate = (ymd: string) => {
-    setSelectedDate(ymd);
-    const picked = new Date(ymd + 'T00:00:00');
-    if (
-      picked.getMonth() !== cursorDate.getMonth() ||
-      picked.getFullYear() !== cursorDate.getFullYear()
-    ) {
-      setCursorDate(new Date(picked.getFullYear(), picked.getMonth(), 1));
-    }
-  };
-
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/login');
@@ -517,9 +576,10 @@ export default function RosterCalendarPage() {
   const selectedDayEntries = entriesByDate[selectedDate] || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      <header className="bg-white border-b sticky top-0 z-20 px-4 py-3">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+    <div className="min-h-screen bg-slate-50 pb-24">
+      {/* Top Navigation Bar */}
+      <header className="bg-white border-b sticky top-0 z-20 px-3 sm:px-4 py-3">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-lg text-slate-900">{t.appTitle}</h1>
@@ -565,7 +625,8 @@ export default function RosterCalendarPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto p-4 space-y-4">
+      <main className="max-w-7xl mx-auto px-1.5 sm:px-4 pt-3 space-y-3">
+        {/* Shift Type Builder / Editor Drawer */}
         {showTypeManager && canCreateShiftTypes && (
           <section className="bg-white p-4 rounded-2xl border shadow-sm space-y-4">
             <div className="flex items-center justify-between">
@@ -710,6 +771,70 @@ export default function RosterCalendarPage() {
           </section>
         )}
 
+        {/* Quick-Place Shift Brush Bar (Choose Shift Type -> Tap Day Block to Place) */}
+        {assignableShiftTypes.length > 0 && (
+          <section className="bg-white p-3 rounded-2xl border shadow-sm space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-700">{t.paintBrushLabel}</p>
+              {activeShiftType && (
+                <button
+                  onClick={() => setActiveShiftTypeId(null)}
+                  className="text-xs bg-slate-800 text-white px-2.5 py-1 rounded-lg font-medium"
+                >
+                  {t.stopPaintingBtn}
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {assignableShiftTypes.map((st) => {
+                const owner = profiles.find((p) => p.id === st.user_id);
+                const isSelectedBrush = activeShiftTypeId === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    onClick={() => setActiveShiftTypeId(isSelectedBrush ? null : st.id)}
+                    className={`px-3 py-2 rounded-xl text-white text-xs font-bold transition flex items-center gap-1.5 ${
+                      isSelectedBrush
+                        ? 'ring-4 ring-offset-1 ring-slate-900 scale-[1.03] shadow-md'
+                        : 'opacity-90 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: st.color }}
+                  >
+                    <span>
+                      {me.can_manage_all_shifts ? `[${owner?.display_name}] ` : ''}
+                      {tr(st.short_code)} ({tr(st.name)})
+                    </span>
+                    <span className="text-[10px] font-normal opacity-90">
+                      {st.start_time
+                        ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
+                        : t.allDayText}
+                    </span>
+                  </button>
+                );
+              })}
+
+              <input
+                placeholder={t.notePlaceholder}
+                value={entryNotes}
+                onChange={(e) => setEntryNotes(e.target.value)}
+                className="border rounded-xl px-3 py-1.5 text-xs flex-1 min-w-[160px]"
+              />
+            </div>
+
+            <p className={`text-[11px] ${activeShiftType ? 'text-blue-700 font-semibold' : 'text-slate-500'}`}>
+              {activeShiftType ? t.paintBrushActiveHint : t.paintBrushOffHint}
+            </p>
+          </section>
+        )}
+
+        {canCreateShiftTypes && assignableShiftTypes.length === 0 && (
+          <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
+            {t.hintCreateTypes}
+          </p>
+        )}
+
+        {/* Calendar Toolbar: Date Nav, Show/Hide User Toggles, and View Switcher */}
         <section className="bg-white p-3 rounded-2xl border flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button onClick={() => stepDate(-1)} className="px-2.5 py-1 border rounded-lg text-sm hover:bg-slate-50">
@@ -742,47 +867,70 @@ export default function RosterCalendarPage() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={filterUserId}
-              onChange={(e) => setFilterUserId(e.target.value)}
-              className="border rounded-lg px-2.5 py-1 text-xs font-medium bg-slate-50"
+          {/* Show/Hide Other Users' Shifts Toggles */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-slate-500 mr-1">{t.showPeopleLabel}</span>
+            <button
+              onClick={() => setVisibleUserIds(profiles.map((p) => p.id))}
+              className={`px-2 py-1 rounded-lg text-xs font-medium border ${
+                visibleUserIds.length === profiles.length
+                  ? 'bg-slate-800 text-white border-slate-800'
+                  : 'bg-white text-slate-600 hover:bg-slate-50'
+              }`}
             >
-              <option value="ALL">{t.everyoneRoster}</option>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name}
-                  {t.userRosterSuffix}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
-              {(['month', 'week', 'day', 'year'] as ViewMode[]).map((mode) => (
+              {t.showAllBtn}
+            </button>
+            {profiles.map((p) => {
+              const active = visibleUserIds.includes(p.id);
+              return (
                 <button
-                  key={mode}
-                  onClick={() => setViewMode(mode)}
-                  className={`px-2.5 py-1 rounded-md ${
-                    viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
+                  key={p.id}
+                  onClick={() => toggleUserVisibility(p.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition ${
+                    active
+                      ? 'bg-blue-50 text-blue-800 border-blue-300'
+                      : 'bg-slate-100 text-slate-400 border-slate-200 line-through'
                   }`}
                 >
-                  {t.views[mode]}
+                  <span
+                    className="w-2.5 h-2.5 rounded-full"
+                    style={{ backgroundColor: active ? p.color : '#cbd5e1' }}
+                  />
+                  {p.display_name}
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+
+          {/* View Mode Switcher */}
+          <div className="flex bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
+            {(['month', 'week', 'day', 'year'] as ViewMode[]).map((mode) => (
+              <button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                className={`px-2.5 py-1 rounded-md ${
+                  viewMode === mode ? 'bg-white shadow-sm text-blue-600' : 'text-slate-600'
+                }`}
+              >
+                {t.views[mode]}
+              </button>
+            ))}
           </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 bg-white p-3 sm:p-4 rounded-2xl border">
+        {/* Large Calendar Grid + Selected Day Details */}
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-4">
+          <div className="xl:col-span-3 bg-white p-1.5 sm:p-4 rounded-2xl border">
             {viewMode === 'month' && (
               <MonthGrid
                 cursorDate={cursorDate}
                 selectedDate={selectedDate}
                 entriesByDate={entriesByDate}
                 weekdaysShort={t.weekdaysShort}
+                allDayText={t.allDayText}
+                isPaintMode={!!activeShiftType}
                 tr={tr}
-                onSelectDate={handleSelectMonthDate}
+                onSelectDate={(ymd) => handleDayBlockClick(ymd, true)}
               />
             )}
 
@@ -793,13 +941,14 @@ export default function RosterCalendarPage() {
                 entriesByDate={entriesByDate}
                 locale={t.locale}
                 allDayText={t.allDayText}
+                isPaintMode={!!activeShiftType}
                 tr={tr}
-                onSelectDate={(ymd) => setSelectedDate(ymd)}
+                onSelectDate={(ymd) => handleDayBlockClick(ymd, false)}
               />
             )}
 
             {viewMode === 'day' && (
-              <div className="space-y-3">
+              <div className="space-y-3 p-2">
                 <h3 className="font-semibold text-sm text-slate-600">
                   {t.scheduleFor}{' '}
                   {new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, {
@@ -814,27 +963,27 @@ export default function RosterCalendarPage() {
                   selectedDayEntries.map((entry) => (
                     <div
                       key={entry.id}
-                      className="p-3 rounded-xl text-white flex justify-between items-center"
+                      className="p-3.5 rounded-xl text-white flex justify-between items-center shadow-sm"
                       style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                     >
                       <div>
                         <p className="text-xs uppercase font-bold opacity-90">{entry.profiles?.display_name}</p>
-                        <p className="font-bold">
+                        <p className="font-bold text-base">
                           {tr(entry.shift_types?.name)} ({tr(entry.shift_types?.short_code)})
                         </p>
-                        <p className="text-xs opacity-90">
+                        <p className="text-xs opacity-95">
                           {entry.shift_types?.start_time
                             ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
                             : t.allDayText}
                         </p>
                         {entry.notes && (
-                          <p className="text-xs mt-1 bg-black/15 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
+                          <p className="text-xs mt-1 bg-black/20 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
                         )}
                       </div>
                       {canEditUserRoster(entry.user_id) && (
                         <button
                           onClick={() => handleRemoveEntry(entry.id)}
-                          className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded"
+                          className="text-xs bg-black/25 hover:bg-black/40 px-3 py-1.5 rounded-lg font-medium"
                         >
                           {t.removeBtn}
                         </button>
@@ -859,7 +1008,8 @@ export default function RosterCalendarPage() {
             )}
           </div>
 
-          <aside className="bg-white p-4 rounded-2xl border space-y-4 h-fit">
+          {/* Selected Day Inspector (Manage / Remove Multiple Shifts on that Day) */}
+          <aside className="bg-white p-4 rounded-2xl border space-y-3 h-fit">
             <div>
               <p className="text-xs text-slate-500 uppercase font-semibold">{t.selectedDateLabel}</p>
               <h2 className="font-bold text-base">
@@ -880,14 +1030,14 @@ export default function RosterCalendarPage() {
               {selectedDayEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  className="p-2.5 rounded-xl text-white flex justify-between items-center text-xs"
+                  className="p-3 rounded-xl text-white flex justify-between items-center text-xs shadow-sm"
                   style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                 >
                   <div>
-                    <span className="font-bold">{entry.profiles?.display_name}: </span>
-                    <span>
-                      {tr(entry.shift_types?.name)} ({tr(entry.shift_types?.short_code)})
-                    </span>
+                    <div className="font-bold text-sm">
+                      {entry.profiles?.display_name}: {tr(entry.shift_types?.short_code)}
+                    </div>
+                    <div className="opacity-95">{tr(entry.shift_types?.name)}</div>
                     <div className="opacity-90 text-[11px]">
                       {entry.shift_types?.start_time
                         ? `${formatTime(entry.shift_types.start_time, t.allDayText)} – ${formatTime(entry.shift_types.end_time, t.allDayText)}`
@@ -898,7 +1048,7 @@ export default function RosterCalendarPage() {
                   {canEditUserRoster(entry.user_id) && (
                     <button
                       onClick={() => handleRemoveEntry(entry.id)}
-                      className="bg-black/20 hover:bg-black/30 px-2 py-1 rounded text-[11px]"
+                      className="bg-black/25 hover:bg-black/40 px-2.5 py-1.5 rounded-lg text-xs font-medium"
                     >
                       {t.removeBtn}
                     </button>
@@ -906,47 +1056,6 @@ export default function RosterCalendarPage() {
                 </div>
               ))}
             </div>
-
-            {assignableShiftTypes.length > 0 && (
-              <div className="pt-3 border-t space-y-2">
-                <p className="text-xs font-semibold text-slate-600">{t.tapToAddLabel}</p>
-                <input
-                  placeholder={t.notePlaceholder}
-                  value={entryNotes}
-                  onChange={(e) => setEntryNotes(e.target.value)}
-                  className="w-full border rounded-lg p-2 text-xs"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  {assignableShiftTypes.map((st) => {
-                    const owner = profiles.find((p) => p.id === st.user_id);
-                    return (
-                      <button
-                        key={st.id}
-                        onClick={() => handleAttachShift(st)}
-                        className="p-2 rounded-xl text-white text-left text-xs font-medium shadow-sm hover:opacity-90 transition"
-                        style={{ backgroundColor: st.color }}
-                      >
-                        <div className="font-bold truncate">
-                          + {tr(st.short_code)} ({tr(st.name)})
-                        </div>
-                        <div className="text-[10px] opacity-90">
-                          {me.can_manage_all_shifts ? `${owner?.display_name} • ` : ''}
-                          {st.start_time
-                            ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
-                            : t.allDayText}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {canCreateShiftTypes && assignableShiftTypes.length === 0 && (
-              <p className="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg">
-                {t.hintCreateTypes}
-              </p>
-            )}
           </aside>
         </div>
       </main>
@@ -954,11 +1063,15 @@ export default function RosterCalendarPage() {
   );
 }
 
+/* ---------------- FULL-BLEED COLORED DAY BLOCKS FOR MONTH, WEEK, AND YEAR ---------------- */
+
 function MonthGrid({
   cursorDate,
   selectedDate,
   entriesByDate,
   weekdaysShort,
+  allDayText,
+  isPaintMode,
   tr,
   onSelectDate,
 }: {
@@ -966,6 +1079,8 @@ function MonthGrid({
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   weekdaysShort: string[];
+  allDayText: string;
+  isPaintMode: boolean;
   tr: (text: string | null | undefined) => string;
   onSelectDate: (ymd: string) => void;
 }) {
@@ -990,52 +1105,75 @@ function MonthGrid({
 
   return (
     <div>
-      <div className="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 pb-2">
+      <div className="grid grid-cols-7 text-center text-xs sm:text-sm font-bold text-slate-600 pb-2">
         {weekdaysShort.map((d) => (
           <div key={d}>{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
         {calendarDays.map((cell) => {
           const dayEntries = entriesByDate[cell.ymd] || [];
+          const hasShifts = dayEntries.length > 0;
           const isSelected = cell.ymd === selectedDate;
           const isToday = cell.ymd === todayYMD;
+          const bgStyle = getFullCellBackground(dayEntries);
 
           return (
             <button
               key={cell.ymd}
               onClick={() => onSelectDate(cell.ymd)}
-              className={`h-20 sm:h-24 p-1 rounded-lg border text-left flex flex-col overflow-hidden transition ${
+              style={bgStyle}
+              className={`min-h-[112px] sm:min-h-[132px] p-1 sm:p-2 rounded-lg sm:rounded-xl border text-left flex flex-col justify-between overflow-hidden transition ${
+                isPaintMode ? 'cursor-pointer active:scale-[0.98]' : ''
+              } ${
                 isSelected
-                  ? 'border-blue-600 ring-2 ring-blue-100 bg-blue-50/40'
+                  ? 'border-slate-900 ring-2 ring-slate-900/40'
+                  : hasShifts
+                  ? 'border-black/10'
                   : cell.isCurrentMonth
                   ? 'border-slate-200 bg-white hover:bg-slate-50'
-                  : 'border-slate-100 bg-slate-100/80 hover:bg-slate-200/60'
-              }`}
+                  : 'border-slate-100 bg-slate-100/85 hover:bg-slate-200/70'
+              } ${hasShifts && !cell.isCurrentMonth ? 'opacity-75' : ''}`}
             >
-              <span
-                className={`text-xs font-semibold w-5 h-5 flex items-center justify-center rounded-full ${
-                  isToday
-                    ? 'bg-blue-600 text-white'
-                    : cell.isCurrentMonth
-                    ? 'text-slate-700'
-                    : 'text-slate-400'
-                }`}
-              >
-                {cell.dayNumber}
-              </span>
-              <div
-                className={`mt-1 space-y-0.5 w-full overflow-y-auto ${
-                  cell.isCurrentMonth ? '' : 'opacity-65'
-                }`}
-              >
+              {/* Date Number Header */}
+              <div className="flex items-center justify-between w-full">
+                <span
+                  className={`text-xs sm:text-sm font-bold w-6 h-6 flex items-center justify-center rounded-full ${
+                    isToday
+                      ? hasShifts
+                        ? 'bg-white text-slate-900 shadow-sm'
+                        : 'bg-blue-600 text-white'
+                      : hasShifts
+                      ? 'text-white drop-shadow-sm'
+                      : cell.isCurrentMonth
+                      ? 'text-slate-800'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {cell.dayNumber}
+                </span>
+              </div>
+
+              {/* Expanded Shift Details Inside the Colored Day Block */}
+              <div className="mt-1 space-y-1 w-full flex-1 flex flex-col justify-end">
                 {dayEntries.map((e) => (
                   <div
                     key={e.id}
-                    className="text-[10px] leading-tight px-1 py-0.5 rounded text-white font-medium truncate"
-                    style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
+                    className={`rounded px-1 py-0.5 text-white leading-tight break-words ${
+                      dayEntries.length > 1 ? 'bg-black/25 backdrop-blur-[1px]' : ''
+                    }`}
                   >
-                    {e.profiles?.display_name?.slice(0, 1)}: {tr(e.shift_types?.short_code)}
+                    <div className="text-[11px] sm:text-xs font-extrabold drop-shadow-sm">
+                      {e.profiles?.display_name}: {tr(e.shift_types?.short_code)}
+                    </div>
+                    <div className="text-[10px] sm:text-[11px] font-medium opacity-95">
+                      {tr(e.shift_types?.name)}
+                    </div>
+                    <div className="text-[9px] sm:text-[10px] opacity-90">
+                      {e.shift_types?.start_time
+                        ? `${formatTime(e.shift_types.start_time, allDayText)}-${formatTime(e.shift_types.end_time, allDayText)}`
+                        : allDayText}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1053,6 +1191,7 @@ function WeekGrid({
   entriesByDate,
   locale,
   allDayText,
+  isPaintMode,
   tr,
   onSelectDate,
 }: {
@@ -1061,6 +1200,7 @@ function WeekGrid({
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
   allDayText: string;
+  isPaintMode: boolean;
   tr: (text: string | null | undefined) => string;
   onSelectDate: (ymd: string) => void;
 }) {
@@ -1078,30 +1218,48 @@ function WeekGrid({
       {days.map((d) => {
         const ymd = toYMD(d);
         const dayEntries = entriesByDate[ymd] || [];
+        const hasShifts = dayEntries.length > 0;
         const isSelected = ymd === selectedDate;
+        const bgStyle = getFullCellBackground(dayEntries);
+
         return (
           <button
             key={ymd}
             onClick={() => onSelectDate(ymd)}
-            className={`p-2 rounded-xl border text-left min-h-[110px] flex flex-col ${
-              isSelected ? 'border-blue-600 ring-2 ring-blue-100' : 'border-slate-200 hover:bg-slate-50'
+            style={bgStyle}
+            className={`p-2.5 rounded-xl border text-left min-h-[140px] flex flex-col justify-between transition ${
+              isPaintMode ? 'cursor-pointer active:scale-[0.98]' : ''
+            } ${
+              isSelected
+                ? 'border-slate-900 ring-2 ring-slate-900/40'
+                : hasShifts
+                ? 'border-black/10 text-white'
+                : 'border-slate-200 bg-white hover:bg-slate-50'
             }`}
           >
-            <div className="text-xs font-bold text-slate-700 pb-1 border-b mb-1.5">
+            <div
+              className={`text-xs sm:text-sm font-bold pb-1 border-b w-full mb-1.5 ${
+                hasShifts ? 'border-white/30 text-white' : 'border-slate-200 text-slate-700'
+              }`}
+            >
               {d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })}
             </div>
-            <div className="space-y-1 w-full">
+            <div className="space-y-1.5 w-full">
               {dayEntries.map((e) => (
                 <div
                   key={e.id}
-                  className="p-1.5 rounded text-white text-[11px] leading-tight"
-                  style={{ backgroundColor: e.shift_types?.color || '#3b82f6' }}
+                  className={`p-1.5 rounded text-white text-xs leading-snug ${
+                    dayEntries.length > 1 ? 'bg-black/25' : ''
+                  }`}
                 >
-                  <div className="font-bold">
-                    {e.profiles?.display_name} • {tr(e.shift_types?.short_code)}
+                  <div className="font-extrabold">
+                    {e.profiles?.display_name}: {tr(e.shift_types?.short_code)}
                   </div>
+                  <div className="text-[11px] opacity-95">{tr(e.shift_types?.name)}</div>
                   <div className="opacity-90 text-[10px]">
-                    {e.shift_types?.start_time ? formatTime(e.shift_types.start_time, allDayText) : allDayText}
+                    {e.shift_types?.start_time
+                      ? `${formatTime(e.shift_types.start_time, allDayText)}-${formatTime(e.shift_types.end_time, allDayText)}`
+                      : allDayText}
                   </div>
                 </div>
               ))}
@@ -1151,18 +1309,19 @@ function YearGrid({
             <div className="grid grid-cols-7 gap-0.5 text-[9px] text-center">
               {cells.map((cell) => {
                 const dayEntries = entriesByDate[cell.ymd] || [];
-                const bg = dayEntries[0]?.shift_types?.color;
+                const hasShifts = dayEntries.length > 0;
+                const bgStyle = getFullCellBackground(dayEntries);
 
                 return (
                   <button
                     key={cell.ymd}
                     onClick={() => onPickDay(cell.ymd)}
                     className={`aspect-square rounded flex items-center justify-center font-medium ${
-                      !bg && !cell.isCurrentMonth ? 'bg-slate-100 text-slate-400' : ''
-                    } ${bg && !cell.isCurrentMonth ? 'opacity-65' : ''}`}
+                      !hasShifts && !cell.isCurrentMonth ? 'bg-slate-100 text-slate-400' : ''
+                    } ${hasShifts && !cell.isCurrentMonth ? 'opacity-65' : ''}`}
                     style={{
-                      backgroundColor: bg || undefined,
-                      color: bg ? '#ffffff' : cell.isCurrentMonth ? '#334155' : undefined,
+                      ...bgStyle,
+                      color: hasShifts ? '#ffffff' : cell.isCurrentMonth ? '#334155' : undefined,
                     }}
                   >
                     {cell.day}
