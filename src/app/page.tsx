@@ -103,7 +103,7 @@ const TRANSLATIONS: Record<
     shortCodeLabel: 'Shift Code',
     shortCodePlaceholder: 'e.g. MORN-12, N12',
     colorLabel: 'Color',
-    saveTypeBtn: 'Save',
+    saveTypeBtn: 'Add',
     updateTypeBtn: 'Update',
     editBtn: 'Edit',
     deleteBtn: 'Delete',
@@ -147,7 +147,7 @@ const TRANSLATIONS: Record<
     shortCodeLabel: '班次代码',
     shortCodePlaceholder: '例如：早班12H、N12',
     colorLabel: '颜色',
-    saveTypeBtn: '保存',
+    saveTypeBtn: '添加',
     updateTypeBtn: '更新',
     editBtn: '编辑',
     deleteBtn: '删除',
@@ -191,7 +191,7 @@ const TRANSLATIONS: Record<
     shortCodeLabel: 'シフトコード',
     shortCodePlaceholder: '例：DAY-12、N12',
     colorLabel: 'カラー',
-    saveTypeBtn: '保存',
+    saveTypeBtn: '追加',
     updateTypeBtn: '更新',
     editBtn: '編集',
     deleteBtn: '削除',
@@ -272,6 +272,8 @@ export default function RosterCalendarPage() {
   const [typeError, setTypeError] = useState('');
 
   const [entryNotes, setEntryNotes] = useState('');
+  const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressCalendarClickUntilRef = useRef(0);
   const router = useRouter();
   const currentUserIdRef = useRef<string | null>(null);
   const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -581,6 +583,7 @@ export default function RosterCalendarPage() {
   };
 
   const handleDayBlockClick = async (ymd: string, adjustMonth = false) => {
+    if (Date.now() < suppressCalendarClickUntilRef.current) return;
     setHoveredInfo(null);
     setSelectedDate(ymd);
     if (adjustMonth) {
@@ -600,6 +603,7 @@ export default function RosterCalendarPage() {
   };
 
   const handleShiftBadgeClick = async (e: React.MouseEvent, entry: RosterEntry) => {
+    if (Date.now() < suppressCalendarClickUntilRef.current) { e.stopPropagation(); return; }
     if (!isDeleteMode) return;
     e.stopPropagation();
     if (!canEditUserRoster(entry.user_id)) return;
@@ -621,15 +625,36 @@ export default function RosterCalendarPage() {
   };
 
   const stepDate = (dir: -1 | 1) => {
-    const d = new Date(cursorDate);
-    if (viewMode === 'month') d.setMonth(d.getMonth() + dir);
-    if (viewMode === 'week') d.setDate(d.getDate() + dir * 7);
-    if (viewMode === 'day') {
+    const d = viewMode === 'day' ? new Date(selectedDate + 'T00:00:00') : new Date(cursorDate);
+    if (viewMode === 'month') {
+      // Avoid skipping short months when navigating from the 29th, 30th or 31st.
+      d.setDate(1);
+      d.setMonth(d.getMonth() + dir);
+    } else if (viewMode === 'week') {
+      d.setDate(d.getDate() + dir * 7);
+    } else if (viewMode === 'day') {
       d.setDate(d.getDate() + dir);
       setSelectedDate(toYMD(d));
+    } else if (viewMode === 'year') {
+      d.setFullYear(d.getFullYear() + dir);
     }
-    if (viewMode === 'year') d.setFullYear(d.getFullYear() + dir);
     setCursorDate(d);
+  };
+
+  const handleCalendarTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) { touchOriginRef.current = null; return; }
+    touchOriginRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const handleCalendarTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchOriginRef.current;
+    touchOriginRef.current = null;
+    if (!start || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    // Only an intentional, predominantly horizontal swipe changes the period.
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    suppressCalendarClickUntilRef.current = Date.now() + 500;
+    stepDate(dx < 0 ? 1 : -1);
   };
 
   const handleLogout = async () => {
@@ -732,6 +757,9 @@ export default function RosterCalendarPage() {
         )}
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
         <div
+          onTouchStart={handleCalendarTouchStart}
+          onTouchEnd={handleCalendarTouchEnd}
+          onTouchCancel={() => { touchOriginRef.current = null; }}
           className={`min-h-0 bg-white p-1 sm:p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col ${
             viewMode === 'month'
               ? 'flex-1 min-h-0'
@@ -826,6 +854,7 @@ export default function RosterCalendarPage() {
                 entriesByDate={entriesByDate}
                 locale={t.locale}
                 onPickDay={(ymd) => {
+                  if (Date.now() < suppressCalendarClickUntilRef.current) return;
                   setSelectedDate(ymd);
                   setCursorDate(new Date(ymd + 'T00:00:00'));
                   setViewMode('day');
@@ -859,8 +888,11 @@ export default function RosterCalendarPage() {
                 aria-label="Clear selected shift" className="shrink-0 h-9 w-9 rounded-lg bg-slate-100 text-slate-600 font-bold">✕</button>}
               <div className="shrink-0 border-l border-slate-200 pl-2 ml-auto">
               <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
-                className={`shrink-0 h-10 px-3 rounded-xl text-xs font-bold ${isDeleteMode ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200'}`}>
-                🗑 {isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+                aria-label={isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+                title={isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
+                aria-pressed={isDeleteMode}
+                className={`shrink-0 h-10 w-10 flex items-center justify-center rounded-xl text-xl font-bold ${isDeleteMode ? 'bg-red-600 text-white ring-2 ring-red-300' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                🗑
               </button>
               </div>
             </div>
