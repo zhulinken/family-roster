@@ -671,12 +671,6 @@ export default function RosterCalendarPage() {
               </button>)}
             </div>
             {canCreateShiftTypes && <>
-              <select aria-label="Shift to place" value={activeShiftTypeId || ''}
-                onChange={(e) => { setIsDeleteMode(false); setActiveShiftTypeId(e.target.value || null); }}
-                className={`h-10 min-w-0 flex-1 sm:flex-none sm:w-[220px] rounded-xl border px-2 text-xs sm:text-sm font-bold ${activeShiftTypeId && !isDeleteMode ? 'border-blue-500 bg-blue-50 text-blue-900 ring-2 ring-blue-100' : 'border-slate-200 bg-white text-slate-700'}`}>
-                <option value="">＋ Select shift to add</option>
-                {assignableShiftTypes.map(st => <option key={st.id} value={st.id}>{tr(st.short_code)}</option>)}
-              </select>
               <button type="button" onClick={() => { setShowTypeManager(true); setHoveredInfo(null); }}
                 className="hidden sm:block h-10 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">✚ {t.shiftTypesBtn}</button>
               <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
@@ -686,6 +680,30 @@ export default function RosterCalendarPage() {
             </>}
           </div>
         </section>
+        {canCreateShiftTypes && (
+          <section aria-label="Choose a shift to place" className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="text-[11px] font-semibold text-slate-500 mr-1">✚ Shift:</span>
+              {assignableShiftTypes.map(st => {
+                const chosen = !isDeleteMode && activeShiftTypeId === st.id;
+                const owner = profiles.find(p => p.id === st.user_id);
+                return (
+                  <button type="button" key={st.id} aria-pressed={chosen}
+                    title={`${owner?.display_name || ''}: ${st.name}`}
+                    onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
+                    style={{ backgroundColor: st.color }}
+                    className={`min-h-9 rounded-lg px-2.5 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90 hover:opacity-100'}`}>
+                    {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{tr(st.short_code)} {chosen ? '✓' : ''}
+                  </button>
+                );
+              })}
+              {activeShiftTypeId && !isDeleteMode && (
+                <button type="button" onClick={() => setActiveShiftTypeId(null)}
+                  className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-600">✕</button>
+              )}
+            </div>
+          </section>
+        )}
         {(activeShiftType || isDeleteMode) && (
           <div role="status" className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold ${isDeleteMode ? 'bg-red-50 text-red-800' : 'bg-blue-50 text-blue-800'}`}>
             {isDeleteMode ? '🗑 Tap anywhere on a coloured shift to delete it.' : `✚ ${tr(activeShiftType?.short_code)} selected. Tap a calendar day to add this shift.`}
@@ -1117,8 +1135,8 @@ export default function RosterCalendarPage() {
 
 /* ---------------- HORIZONTALLY DIVIDED MULTI-SHIFT BLOCKS + HOVER DETAILS ---------------- */
 
-// Different users are separated by diagonal boundaries. Multiple shifts
-// belonging to the same user are stacked horizontally within that region.
+// Different users occupy side-by-side columns; shifts for the same user
+// are stacked top-to-bottom. This keeps short codes legible and distinct.
 function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
   onDeleteEntry, onHoverShift, onLeaveShift, compact = false,
 }: {
@@ -1135,46 +1153,29 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
     userId,
     shifts: entries.filter((entry) => entry.user_id === userId),
   }));
-  const count = groups.length;
-  const boundary = (index: number, atBottom: boolean) => {
-    if (index === 0) return 0;
-    if (index === count) return 100;
-    // Tilt each internal boundary; keep widths usable for several users.
-    const tilt = Math.min(10, 22 / count);
-    return (index * 100) / count + (atBottom ? -tilt : tilt);
-  };
   return (
-    <div className="relative flex-1 min-h-0 w-full overflow-hidden">
-      {groups.map((group, index) => {
-        const leftTop = boundary(index, false);
-        const rightTop = boundary(index + 1, false);
-        const leftBottom = boundary(index, true);
-        const rightBottom = boundary(index + 1, true);
-        const clipPath = `polygon(${leftTop}% 0%, ${rightTop}% 0%, ${rightBottom}% 100%, ${leftBottom}% 100%)`;
-        return (
-          <div key={group.userId} className="absolute inset-0 flex flex-col divide-y divide-white/70"
-            style={{ clipPath }}>
-            {group.shifts.map((entry) => {
-              const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
-              return (
-                <div key={entry.id}
-                  onClick={(ev) => onDeleteEntry(ev, entry)}
-                  onMouseEnter={(ev) => onHoverShift(ev, entry)}
-                  onMouseMove={(ev) => onHoverShift(ev, entry)}
-                  onMouseLeave={onLeaveShift}
-                  title={`${entry.profiles?.display_name || ''}: ${entry.shift_types?.short_code || ''}`}
-                  style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                  className={`relative flex-1 min-h-0 flex items-center justify-center text-white font-extrabold text-center break-all leading-none ${compact ? 'text-[10px] sm:text-xs pt-3 sm:pt-0' : 'text-xs p-1'} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
-                  <span className="absolute drop-shadow-sm px-0.5 max-w-[28%] truncate"
-                    style={{ left: `${(leftTop + rightTop + leftBottom + rightBottom) / 4}%`, top: '50%', transform: 'translate(-50%, -50%)' }}>
-                    {tr(entry.shift_types?.short_code)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
+    <div className="flex-1 min-h-0 w-full flex overflow-hidden divide-x-2 divide-white/90">
+      {groups.map(group => (
+        <div key={group.userId} className="flex-1 min-w-0 flex flex-col divide-y-2 divide-white/80">
+          {group.shifts.map(entry => {
+            const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
+            return (
+              <div key={entry.id}
+                onClick={ev => onDeleteEntry(ev, entry)}
+                onMouseEnter={ev => onHoverShift(ev, entry)}
+                onMouseMove={ev => onHoverShift(ev, entry)}
+                onMouseLeave={onLeaveShift}
+                title={`${entry.profiles?.display_name || ''}: ${entry.shift_types?.short_code || ''}`}
+                style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
+                className={`relative flex-1 min-h-0 flex items-center justify-center px-0.5 ${compact ? 'pt-3 sm:pt-0' : 'py-1'} text-white text-[10px] sm:text-xs font-extrabold leading-tight ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                <span className="block w-full text-center break-words overflow-hidden drop-shadow-sm" style={{ overflowWrap: 'anywhere' }}>
+                  {tr(entry.shift_types?.short_code)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
