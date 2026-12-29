@@ -277,11 +277,9 @@ const UI_LABELS: Record<string, { zh: string; ja: string }> = {
   'Date has sticky notes': { zh: '此日期有便签', ja: 'この日に付箋があります' },
   'Sticky notes': { zh: '便签', ja: '付箋' },
   'All Day': { zh: '全天', ja: '終日' },
-  'Live updates connected': { zh: '实时更新已连接', ja: 'リアルタイム接続中' },
-  'Realtime connection unavailable': { zh: '实时连接不可用', ja: 'リアルタイム接続なし' },
   'Live': { zh: '实时', ja: 'ライブ' },
   'Syncing': { zh: '同步中', ja: '同期中' },
-  'Choose stamp': { zh: '选择标记', ja: 'スタンプを選択' },
+  'Choose calendar month': { zh: '选择月份', ja: '月を選択' },
 };
 const toYMD = (d: Date) => {
   const y = d.getFullYear();
@@ -757,16 +755,8 @@ export default function RosterCalendarPage() {
     setHoveredInfo(null);
     setSelectedDate(ymd);
     if (ymd !== selectedDate) startStickyEdit();
-    // Painting a shift onto an adjacent-month day must not navigate away.
-    if (adjustMonth && !activeShiftType) {
-      const picked = new Date(ymd + 'T00:00:00');
-      if (
-        picked.getMonth() !== cursorDate.getMonth() ||
-        picked.getFullYear() !== cursorDate.getFullYear()
-      ) {
-        setCursorDate(new Date(picked.getFullYear(), picked.getMonth(), 1));
-      }
-    }
+    // Selecting an adjacent-month day opens details without changing the displayed month.
+    // The calendar month changes only through navigation or the month picker.
     if (!isDeleteMode && activeShiftType) {
       await placeShiftOnDate(activeShiftType, ymd);
     } else if (!isDeleteMode && !activeShiftType) {
@@ -907,7 +897,7 @@ export default function RosterCalendarPage() {
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
               <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.2.0</span></div>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? ui('Live updates connected') : ui('Realtime connection unavailable')} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
           </div>
@@ -967,11 +957,15 @@ export default function RosterCalendarPage() {
               <button type="button" onClick={() => stepDate(-1)} aria-label={ui('Previous period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold">‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
                 className="h-9 px-1.5 sm:px-3 shrink-0 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
-              <span className="min-w-0 flex-1 text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold text-blue-800 whitespace-normal break-normal">
+              <label title={ui('Choose calendar month')} className="relative min-w-0 flex-1 cursor-pointer text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold text-blue-800 whitespace-normal break-normal focus-within:ring-2 focus-within:ring-blue-400 rounded-lg">
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
                   ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
                   : cursorDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
-              </span>
+                <input type="month" aria-label={ui('Choose calendar month')} title={ui('Choose calendar month')}
+                  value={`${cursorDate.getFullYear()}-${String(cursorDate.getMonth() + 1).padStart(2, '0')}`}
+                  onChange={e => { if (!/^\d{4}-\d{2}$/.test(e.target.value)) return; const [year, month] = e.target.value.split('-').map(Number); if (month < 1 || month > 12) return; setCursorDate(new Date(year, month - 1, 1)); if (viewMode === 'day') setSelectedDate(toYMD(new Date(year, month - 1, 1))); }}
+                  className="absolute inset-0 h-full w-full opacity-0 cursor-pointer" />
+              </label>
             </div>
             <div className="hidden sm:flex ml-auto rounded-xl bg-slate-100 p-1 gap-1">
               {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
@@ -1545,11 +1539,11 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
   // Keep all shifts full-width for readable codes, but group by owner.
   // Owner icons distinguish shifts; the shift-type colour remains unchanged.
   return (
-    <div className="flex-1 min-h-[17px] w-full flex flex-col overflow-hidden">
+    <div className="flex-1 min-h-[18px] w-full flex flex-col overflow-hidden">
       {groups.map((group, groupIndex) => (
         <div key={group.userId}
           className={`min-h-0 flex flex-col ${groupIndex > 0 ? 'border-t border-white' : ''}`}
-          style={{ flex: compact ? "0 0 auto" : group.shifts.length }}>
+          style={{ flex: compact ? '0 0 auto' : group.shifts.length }}>
           {group.shifts.map((entry, shiftIndex) => {
             const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
             const ownerName = entry.profiles?.display_name || '';
@@ -1561,7 +1555,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 onMouseLeave={onLeaveShift}
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                className={`relative flex-1 min-h-[17px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                className={`relative flex-1 min-h-[19px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
                 <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-30 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full">{entry.profiles?.avatar_icon || '👤'}</span>
                 {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
                 <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
@@ -1695,11 +1689,11 @@ function MonthGrid({
                   onDeleteEntry={onDeleteEntry}
                   onHoverShift={onHoverShift}
                   onLeaveShift={onLeaveShift}
-                  compact
+                  compact={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55}
                 />
               )}
               {calendarNotes.some(n => n.note_date === cell.ymd) && (
-                <div className="flex-1 min-h-0 overflow-hidden bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-[1.15] px-0.5 py-0"
+                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-[1.15] px-0.5 py-0`}
                   title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
                   <div className="whitespace-normal break-words [overflow-wrap:anywhere]">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content.replace(/\s*\n+\s*/g, ' ')).join(' · ')}</div>
                 </div>
