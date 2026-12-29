@@ -26,15 +26,43 @@ export function FacePicker({value,onChange}:{value:string;onChange:(v:string)=>v
  {FACE_ICONS.map((icon,i)=><button type="button" key={i} title={`Avatar ${i+1}`} aria-label={`Choose avatar ${i+1}`} aria-pressed={value===icon} onClick={()=>onChange(icon)} className={`h-10 rounded-full text-xl flex items-center justify-center border ${value===icon?'bg-blue-100 border-blue-600 ring-2 ring-blue-200':'bg-white border-slate-200'}`}>{icon}</button>)}
  </div>;
 }
-export function ColorStudio({value,onChange}:{value:string;onChange:(v:string)=>void}){
- const [theme,setTheme]=useState('素雅 · Subtle');
+const LABELS: Record<string,[string,string,string]> = {
+ '素雅 · Subtle':['Subtle','素雅','上品'], '自然 · Nature':['Nature','自然','自然'], '高雅 · Elegant':['Elegant','高雅','エレガント'], '韩系 · Korean':['Korean','韩系','韓国風'], "Arc'teryx inspired":["Outdoor inspired","户外风格","アウトドア風"], '乐高 · Playful':['Playful','乐高风格','ポップ'],
+ 'Botanical Sage':['Botanical Sage','鼠尾草绿','セージグリーン'], 'Desert Earth':['Desert Earth','沙漠大地','砂漠の大地'], 'Sakura Pastel':['Sakura Pastel','樱花粉彩','桜パステル'], 'Coastal Calm':['Coastal Calm','海岸静谧','海辺の静けさ'], 'Warm Minimalism':['Warm Minimalism','暖调极简','温かなミニマル'], 'Soft Lavender':['Soft Lavender','柔和薰衣草','ラベンダー']
+};
+export function ColorStudio({value,onChange,lang='en'}:{value:string;onChange:(v:string)=>void;lang?:'en'|'zh'|'ja'}){
+ const [theme,setTheme]=useState(Object.keys(THEMES)[0]);
  const [base,setBase]=useState('#78916D');
+ const [query,setQuery]=useState(''); const [remote,setRemote]=useState<string[]>([]);
+ const [busy,setBusy]=useState(false); const [error,setError]=useState('');
+ const [remoteTitle,setRemoteTitle]=useState('');
+ const idx=lang==='zh'?1:lang==='ja'?2:0;
+ const t=(en:string,zh:string,ja:string)=>[en,zh,ja][idx];
  const shades=[blend(base,'#000000',.45),blend(base,'#000000',.25),blend(base,'#000000',.12),base,blend(base,'#FFFFFF',.18),blend(base,'#FFFFFF',.36),blend(base,'#FFFFFF',.55)];
+ async function load(provider:'colormagic'|'thecolorapi'){
+   setBusy(true);setError('');
+   try {
+     const params=new URLSearchParams({provider, ...(provider==='colormagic'?{q:query.trim()}:{hex:base.replace('#',''),mode:'analogic'})});
+     const response=await fetch('/api/palettes?'+params.toString());
+     if(!response.ok) throw new Error('Service unavailable');
+     const data=await response.json();
+     if(!Array.isArray(data.colors)||!data.colors.length) throw new Error('No palettes found');
+     setRemote(data.colors);setRemoteTitle(provider==='colormagic'?'ColorMagic':'The Color API');
+   } catch {setError(t('Palette service unavailable. Try again later.','调色板服务暂不可用，请稍后重试。','パレットサービスを利用できません。後ほど再試行してください。'));}
+   finally {setBusy(false);}
+ }
+ const swatches=(colors:string[])=><div className="grid grid-cols-8 gap-1.5" role="group" aria-label={t('Palette colours','调色板颜色','パレットの色')}>
+ {colors.map((c,i)=><button key={i} type="button" title={c} aria-label={t('Select','选择','選択')+' '+c} aria-pressed={value.toLowerCase()===c.toLowerCase()} onClick={()=>{setBase(c);onChange(c)}} style={{backgroundColor:c}} className={`aspect-square min-h-7 rounded-lg border border-black/10 ${value.toLowerCase()===c.toLowerCase()?'ring-2 ring-blue-600 ring-offset-1':''}`}/>)}</div>;
  return <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-  <div className="flex items-center gap-2 justify-between"><label className="text-xs font-semibold" >🎨 Curated palettes</label><div className="flex items-center gap-2"><span className="text-xs font-mono">{value}</span><input aria-label="Custom colour" type="color" value={/^#[0-9a-fA-F]{6}$/.test(value)?value:'#78916D'} onChange={e=>{setBase(e.target.value);onChange(e.target.value);}} className="w-9 h-8 rounded cursor-pointer" /></div></div>
-  <select aria-label="Palette theme" value={theme} onChange={e=>setTheme(e.target.value)} className="w-full rounded-lg border px-2 py-2 text-sm bg-slate-50">{Object.keys(THEMES).map(k=><option key={k}>{k}</option>)}</select>
-  <div role="group" aria-label="Palette swatches" className="grid grid-cols-8 gap-1.5">{THEMES[theme].map((c,i)=><button key={i} type="button" title={c} aria-label={`Select ${c}`} aria-pressed={value.toLowerCase()===c.toLowerCase()} onClick={()=>{setBase(c);onChange(c)}} style={{backgroundColor:c}} className={`aspect-square rounded-lg border border-black/10 ${value.toLowerCase()===c.toLowerCase()?'ring-2 ring-blue-600 ring-offset-1':''}`}/>)}</div>
-  <div className="text-[11px] text-slate-500">Shades ← base colour → tints</div>
-  <div role="group" aria-label="Shades and tints" className="grid grid-cols-7 gap-1.5">{shades.map((c,i)=><button type="button" key={i} title={c} aria-label={`Select shade ${i+1}: ${c}`} onClick={()=>onChange(c)} style={{backgroundColor:c}} className={`aspect-square rounded-lg border border-black/10 ${value.toLowerCase()===c.toLowerCase()?'ring-2 ring-blue-600 ring-offset-1':''}`}/>)}</div>
- </div>;
+ <div className="flex items-center gap-2 justify-between"><label className="text-xs font-semibold">🎨 {t('Curated palettes','精选调色板','厳選パレット')}</label><div className="flex items-center gap-2"><span className="text-xs font-mono">{value}</span><input aria-label={t('Custom colour','自定义颜色','カスタムカラー')} type="color" value={/^#[0-9a-fA-F]{6}$/.test(value)?value:'#78916D'} onChange={e=>{setBase(e.target.value);onChange(e.target.value)}} className="w-9 h-8 rounded cursor-pointer" /></div></div>
+ <select aria-label={t('Palette theme','调色板主题','パレットテーマ')} value={theme} onChange={e=>setTheme(e.target.value)} className="w-full rounded-lg border px-2 py-2 text-sm bg-slate-50">{Object.keys(THEMES).map(k=><option key={k} value={k}>{LABELS[k]?.[idx]||k}</option>)}</select>
+ {swatches(THEMES[theme])}
+ <div className="text-[11px] text-slate-500">{t('Shades ← base colour → tints','深色 ← 基础色 → 浅色','濃い色 ← 基本色 → 淡い色')}</div>
+ {swatches(shades)}
+ <div className="border-t pt-2 space-y-2"><div className="text-xs font-semibold">{t('Online palettes','在线调色板','オンラインパレット')}</div>
+ <div className="flex gap-1"><input className="min-w-0 flex-1 rounded border px-2 py-1 text-sm" placeholder={t('Theme e.g. sunset','主题，例如日落','テーマ（夕焼けなど）')} value={query} onChange={e=>setQuery(e.target.value)} /><button disabled={busy||!query.trim()} type="button" onClick={()=>load('colormagic')} className="rounded bg-slate-100 px-2 py-1 text-xs disabled:opacity-40">{t('Search ColorMagic','搜索 ColorMagic','ColorMagic 検索')}</button></div>
+ <button disabled={busy} type="button" onClick={()=>load('thecolorapi')} className="rounded bg-slate-100 px-2 py-1 text-xs disabled:opacity-40">{t('Generate harmony from base colour','根据基础色生成协调配色','基本色から調和色を生成')} · The Color API</button>
+ {busy&&<div className="text-xs">{t('Loading…','加载中…','読み込み中…')}</div>}{error&&<div role="status" className="text-xs text-rose-600">{error}</div>}
+ {remote.length>0&&<><div className="text-xs text-slate-500">{remoteTitle}</div>{swatches(remote)}</>}
+ </div></div>;
 }
