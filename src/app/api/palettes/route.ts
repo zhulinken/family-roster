@@ -21,8 +21,8 @@ export async function GET(request:NextRequest){
   let raw:unknown[]=[];
   if(provider==='thecolorapi') raw=Array.isArray(data.colors)?data.colors.map((x:{hex?:{value?:string}})=>x.hex?.value):[];
   else {
-   const items=Array.isArray(data)?data:Array.isArray(data.palettes)?data.palettes:Array.isArray(data.results)?data.results:[];
-   raw=items.slice(0,6).flatMap((x:{colors?:unknown[]})=>Array.isArray(x.colors)?x.colors:[]);
+   const items=Array.isArray(data)?data:Array.isArray(data.palettes)?data.palettes:Array.isArray(data.results)?data.results:Array.isArray(data.data)?data.data:[];
+   raw=items.slice(0,6).flatMap((x:{colors?:unknown[]|string})=>Array.isArray(x.colors)?x.colors:typeof x.colors==='string'?x.colors.split(/[,\s]+/):[]);
   }
   const colors=Array.from(new Set(raw.map(normalize).filter((x):x is string=>!!x))).slice(0,32);
   if(!colors.length) return NextResponse.json({error:'No colours returned'},{status:502});
