@@ -57,6 +57,8 @@ export async function POST(req: NextRequest) {
     username,
     password,
     display_name,
+    display_name_zh,
+    avatar_icon,
     role,
     can_manage_own_shifts,
     can_manage_all_shifts,
@@ -78,6 +80,8 @@ export async function POST(req: NextRequest) {
     id: authData.user.id,
     username: username.trim().toLowerCase(),
     display_name,
+    display_name_zh,
+    avatar_icon,
     role,
     can_manage_own_shifts,
     can_manage_all_shifts,
@@ -101,6 +105,8 @@ export async function PATCH(req: NextRequest) {
   const {
     id,
     display_name,
+    display_name_zh,
+    avatar_icon,
     role,
     can_manage_own_shifts,
     can_manage_all_shifts,
@@ -119,6 +125,8 @@ export async function PATCH(req: NextRequest) {
       .from('profiles')
       .update({
         display_name,
+        ...(display_name_zh !== undefined ? { display_name_zh: typeof display_name_zh === 'string' ? display_name_zh.trim() || null : null } : {}),
+        ...(avatar_icon !== undefined ? { avatar_icon } : {}),
         role,
         can_manage_own_shifts,
         can_manage_all_shifts,
