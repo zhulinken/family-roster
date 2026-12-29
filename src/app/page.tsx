@@ -277,6 +277,11 @@ const UI_LABELS: Record<string, { zh: string; ja: string }> = {
   'Date has sticky notes': { zh: '此日期有便签', ja: 'この日に付箋があります' },
   'Sticky notes': { zh: '便签', ja: '付箋' },
   'All Day': { zh: '全天', ja: '終日' },
+  'Live updates connected': { zh: '实时更新已连接', ja: 'リアルタイム接続中' },
+  'Realtime connection unavailable': { zh: '实时连接不可用', ja: 'リアルタイム接続なし' },
+  'Live': { zh: '实时', ja: 'ライブ' },
+  'Syncing': { zh: '同步中', ja: '同期中' },
+  'Choose stamp': { zh: '选择标记', ja: 'スタンプを選択' },
 };
 const toYMD = (d: Date) => {
   const y = d.getFullYear();
@@ -902,7 +907,7 @@ export default function RosterCalendarPage() {
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
               <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.2.0</span></div>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? ui('Live updates connected') : ui('Realtime connection unavailable')} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
           </div>
@@ -977,8 +982,8 @@ export default function RosterCalendarPage() {
               ))}
             </div>
             {/* Mobile: abbreviated closed selector, full option names when opened */}
-              <div className="sm:hidden relative shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
-              <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{VIEW_ICONS[viewMode]} {viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
+              <div className="sm:hidden relative shrink-0 h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
+              <span aria-hidden="true" className="flex flex-col items-center justify-center text-[10px] leading-[13px] font-bold pointer-events-none"><span className="text-sm leading-4">{VIEW_ICONS[viewMode]}</span><span>{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()}⌄</span></span>
               <select aria-label={ui('Calendar view')} value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                 {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{VIEW_ICONS[mode]} {t.views[mode]}</option>)}
               </select>
@@ -1483,7 +1488,7 @@ export default function RosterCalendarPage() {
                     style={{ backgroundColor: st.color }}
                   >
                     <span>
-                      [{tr(owner?.display_name)}] {st.short_code} - {tr(st.name)} (
+                      [{personName(owner)}] {st.short_code} - {tr(st.name)} (
                       {st.start_time
                         ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
                         : t.allDayText}
@@ -1540,14 +1545,14 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
   // Keep all shifts full-width for readable codes, but group by owner.
   // Owner icons distinguish shifts; the shift-type colour remains unchanged.
   return (
-    <div className="flex-1 min-h-[18px] w-full flex flex-col overflow-hidden">
+    <div className="flex-1 min-h-[17px] w-full flex flex-col overflow-hidden">
       {groups.map((group, groupIndex) => (
         <div key={group.userId}
-          className={`min-h-0 flex flex-col ${groupIndex > 0 ? 'border-t-[3px] border-white' : ''}`}
-          style={{ flex: group.shifts.length }}>
+          className={`min-h-0 flex flex-col ${groupIndex > 0 ? 'border-t border-white' : ''}`}
+          style={{ flex: compact ? "0 0 auto" : group.shifts.length }}>
           {group.shifts.map((entry, shiftIndex) => {
             const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
-            const ownerName = tr(entry.profiles?.display_name) || '';
+            const ownerName = entry.profiles?.display_name || '';
             return (
               <div key={entry.id}
                 onClick={ev => onDeleteEntry(ev, entry)}
@@ -1556,7 +1561,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 onMouseLeave={onLeaveShift}
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                className={`relative flex-1 min-h-[16px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                className={`relative flex-1 min-h-[17px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
                 <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-30 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full">{entry.profiles?.avatar_icon || '👤'}</span>
                 {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
                 <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
@@ -1694,9 +1699,9 @@ function MonthGrid({
                 />
               )}
               {calendarNotes.some(n => n.note_date === cell.ymd) && (
-                <div className="shrink-0 min-h-[19px] max-h-[45%] overflow-hidden bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-tight px-1 py-0.5"
+                <div className="flex-1 min-h-0 overflow-hidden bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-[1.15] px-0.5 py-0"
                   title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
-                  <div className="line-clamp-5 whitespace-pre-line break-words">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' · ')}</div>
+                  <div className="whitespace-normal break-words [overflow-wrap:anywhere]">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content.replace(/\s*\n+\s*/g, ' ')).join(' · ')}</div>
                 </div>
               )}
             </div>
