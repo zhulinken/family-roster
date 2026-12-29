@@ -297,6 +297,8 @@ export default function RosterCalendarPage() {
   const [entries, setEntries] = useState<RosterEntry[]>([]);
   const [stickyNotes, setStickyNotes] = useState<StickyNote[]>([]);
   const [showOthersNotes, setShowOthersNotes] = useState(true);
+  const [uiThemeMode, setUiThemeMode] = useState<'default'|'user'|'custom'>('user');
+  const [uiThemeCustom, setUiThemeCustom] = useState('#3b82f6');
   const [stickyDraft, setStickyDraft] = useState('');
   const [stickyPublic, setStickyPublic] = useState(true);
   const [stickyOnCalendar, setStickyOnCalendar] = useState(false);
@@ -435,7 +437,7 @@ export default function RosterCalendarPage() {
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('shift_types').select('*').order('created_at'),
       supabase.from('roster_entries').select('*, shift_types(*), profiles(*)').order('created_at'),
-      supabase.from('date_sticky_notes').select('*, profiles(*)').order('created_at'),
+      supabase.from('date_sticky_notes').select('*').order('created_at'),
     ]);
     if (pData) {
       setProfiles(pData);
@@ -449,7 +451,7 @@ export default function RosterCalendarPage() {
     }
     if (stData) setShiftTypes(stData);
     if (reData) setEntries(reData);
-    if (stickyData) setStickyNotes(stickyData);
+    if (stickyData) setStickyNotes(stickyData.map((n: StickyNote) => ({...n, profiles: pData?.find((p: Profile) => p.id === n.user_id)})));
   };
 
   useEffect(() => {
@@ -618,8 +620,12 @@ export default function RosterCalendarPage() {
   }, [profiles, me]);
 
   const visibleStickyNotes = useMemo(() => stickyNotes.filter(n =>
-    n.user_id === me?.id || (showOthersNotes && (me?.can_manage_users || (n.is_public && visibleUserIds.includes(n.user_id))))
+    n.user_id === me?.id || (me?.can_manage_users || (showOthersNotes && n.is_public && visibleUserIds.includes(n.user_id)))
   ), [stickyNotes, me, showOthersNotes, visibleUserIds]);
+  const uiAccent = uiThemeMode === 'default' ? '#2563eb' : uiThemeMode === 'custom' ? uiThemeCustom : (me?.color || '#2563eb');
+  const safeAccent = /^#[0-9a-fA-F]{6}$/.test(uiAccent) ? uiAccent : '#2563eb';
+  useEffect(() => { if (!me?.id) return; try { const raw = localStorage.getItem('roster_ui_theme_' + me.id); if(raw){ const v=JSON.parse(raw); if(['default','user','custom'].includes(v.mode)) setUiThemeMode(v.mode); if(/^#[0-9a-fA-F]{6}$/.test(v.color)) setUiThemeCustom(v.color); } } catch {} }, [me?.id]);
+  useEffect(() => { if(me?.id) localStorage.setItem('roster_ui_theme_' + me.id, JSON.stringify({mode:uiThemeMode,color:uiThemeCustom})); }, [me?.id,uiThemeMode,uiThemeCustom]);
   const stickyDates = useMemo(() => new Set(visibleStickyNotes.map(n => n.note_date)), [visibleStickyNotes]);
   const entriesByDate = useMemo(() => {
     const map: Record<string, RosterEntry[]> = {};
@@ -889,14 +895,14 @@ export default function RosterCalendarPage() {
   const selectedDayEntries = entriesByDate[selectedDate] || [];
 
   return (
-    <div className="h-[100dvh] min-h-0 flex flex-col bg-white overflow-hidden select-none">
-      <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm">
+    <div className="h-[100dvh] min-h-0 flex flex-col bg-white overflow-hidden select-none" style={{'--roster-accent':safeAccent} as React.CSSProperties}>
+      <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm" style={{borderBottomColor:safeAccent}}>
         <div className="w-full mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
+              <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.3.0</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.3.1</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
@@ -1164,6 +1170,7 @@ export default function RosterCalendarPage() {
               <input maxLength={60} value={profileChineseName} onChange={e => setProfileChineseName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
             <div className="space-y-1"><div className="text-sm font-medium">{ui('My colour')}</div><ColorStudio value={profileColor} onChange={setProfileColor} lang={lang} /></div>
+            <div className="rounded-lg border p-2 space-y-2"><label className="block text-sm font-semibold">{lang==='zh'?'界面主题颜色':lang==='ja'?'画面テーマ色':'Interface theme colour'}</label><div className="flex flex-wrap gap-2">{(['default','user','custom'] as const).map(mode=><label key={mode} className="flex gap-1 items-center text-xs"><input type="radio" checked={uiThemeMode===mode} onChange={()=>setUiThemeMode(mode)} />{mode==='default'?(lang==='zh'?'默认':lang==='ja'?'標準':'Default'):mode==='user'?(lang==='zh'?'用户颜色':lang==='ja'?'ユーザー色':'My colour'):(lang==='zh'?'自定义':lang==='ja'?'カスタム':'Custom')}</label>)}</div>{uiThemeMode==='custom'&&<input type="color" aria-label="Theme colour" value={uiThemeCustom} onChange={e=>setUiThemeCustom(e.target.value)} />}</div>
             <fieldset><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
               <FacePicker value={profileIcon} onChange={setProfileIcon} />
             </fieldset>
@@ -1693,9 +1700,9 @@ function MonthGrid({
                 />
               )}
               {calendarNotes.some(n => n.note_date === cell.ymd) && (
-                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden rounded-md border border-amber-200 bg-amber-50 text-amber-950 text-[9px] sm:text-[11px] leading-[1.2] px-1 py-0.5 mt-0.5`}
+                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden rounded-sm bg-amber-50 text-amber-950 text-[9px] sm:text-[11px] leading-[1.1] px-0 py-0`}
                   title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
-                  <div className="whitespace-normal break-words [overflow-wrap:anywhere]">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content.replace(/\s*\n+\s*/g, ' ')).join(' · ')}</div>
+                  <div className="whitespace-normal break-words [overflow-wrap:anywhere]">{calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content.replace(/\s*\n+\s*/g, ' ').replace(/\s+/g, ' ').trim()).join(' · ')}</div>
                 </div>
               )}
             </div>
