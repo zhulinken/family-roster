@@ -223,6 +223,59 @@ const TRANSLATIONS: Record<
   },
 };
 
+
+const UI_LABELS: Record<string, { zh: string; ja: string }> = {
+  'Profile': { zh: '个人资料', ja: 'プロフィール' },
+  'My profile': { zh: '我的资料', ja: 'マイプロフィール' },
+  'Display name': { zh: '显示名称', ja: '表示名' },
+  'My colour': { zh: '我的颜色', ja: '自分の色' },
+  'My icon': { zh: '我的图标', ja: '自分のアイコン' },
+  'Change password (optional)': { zh: '修改密码（可选）', ja: 'パスワード変更（任意）' },
+  'Leave both blank to keep your existing password.': { zh: '留空则保留当前密码。', ja: '空欄なら現在のパスワードを維持します。' },
+  'Save changes': { zh: '保存更改', ja: '変更を保存' },
+  'Saving...': { zh: '保存中…', ja: '保存中…' },
+  'Notes / stamp': { zh: '备注／标记', ja: 'メモ／スタンプ' },
+  'Shift notes and stamp': { zh: '班次备注与标记', ja: 'シフトメモとスタンプ' },
+  'Stamp': { zh: '标记', ja: 'スタンプ' },
+  'Shift note': { zh: '班次备注', ja: 'シフトメモ' },
+  'None': { zh: '无', ja: 'なし' },
+  'Cancel': { zh: '取消', ja: 'キャンセル' },
+  'Save': { zh: '保存', ja: '保存' },
+  'Connected': { zh: '在线', ja: '接続中' },
+  'Offline': { zh: '离线', ja: 'オフライン' },
+  'Date sticky notes': { zh: '日期便签', ja: '日付の付箋' },
+  'Show others': { zh: '显示其他人的便签', ja: '他の人の付箋を表示' },
+  'Shared': { zh: '共享', ja: '共有' },
+  'Private': { zh: '私密', ja: '非公開' },
+  'Edit': { zh: '编辑', ja: '編集' },
+  'Delete': { zh: '删除', ja: '削除' },
+  'Visible to others': { zh: '对其他人可见', ja: '他の人に公開' },
+  'Show on calendar': { zh: '在日历上显示', ja: 'カレンダーに表示' },
+  'Update note': { zh: '更新便签', ja: '付箋を更新' },
+  '+ Add note': { zh: '＋添加便签', ja: '＋付箋を追加' },
+  'Cancel edit': { zh: '取消编辑', ja: '編集をキャンセル' },
+  'User': { zh: '用户', ja: 'ユーザー' },
+  'Close': { zh: '关闭', ja: '閉じる' },
+  'Online': { zh: '在线', ja: 'オンライン' },
+  'Clear selected shift': { zh: '清除选中班次', ja: '選択したシフトを解除' },
+  'Optional note...': { zh: '可选备注…', ja: '任意のメモ…' },
+  'Write a sticky note for this date...': { zh: '为此日期写便签…', ja: 'この日付の付箋を入力…' },
+  'New password (8+ characters)': { zh: '新密码（至少8个字符）', ja: '新しいパスワード（8文字以上）' },
+  'Confirm new password': { zh: '确认新密码', ja: '新しいパスワードを確認' },
+  'Choose whose roster is visible': { zh: '选择显示谁的排班', ja: '表示する人のシフトを選択' },
+  'Open roster settings': { zh: '打开排班设置', ja: 'シフト設定を開く' },
+  'Calendar view': { zh: '日历视图', ja: 'カレンダー表示' },
+  'Previous period': { zh: '上一时段', ja: '前の期間' },
+  'Next period': { zh: '下一时段', ja: '次の期間' },
+  'Edit shift details': { zh: '编辑班次详情', ja: 'シフト詳細を編集' },
+  'Visible rosters': { zh: '可见排班', ja: '表示するシフト' },
+  'Close profile': { zh: '关闭个人资料', ja: 'プロフィールを閉じる' },
+  'Choose a shift to place': { zh: '选择要添加的班次', ja: '追加するシフトを選択' },
+  'Swipe to choose a shift': { zh: '滑动选择班次', ja: 'スワイプしてシフトを選択' },
+  'Date has sticky notes': { zh: '此日期有便签', ja: 'この日に付箋があります' },
+  'Sticky notes': { zh: '便签', ja: '付箋' },
+  'All Day': { zh: '全天', ja: '終日' },
+};
 const toYMD = (d: Date) => {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -250,6 +303,7 @@ export default function RosterCalendarPage() {
 
   const [lang, setLang] = useState<Lang>('en');
   const t = TRANSLATIONS[lang];
+  const ui = (label: string) => lang === 'zh' ? (UI_LABELS[label]?.zh || label) : lang === 'ja' ? (UI_LABELS[label]?.ja || label) : label;
 
   const [dynamicDict, setDynamicDict] = useState<Record<string, Record<string, string>>>({});
 
@@ -849,9 +903,9 @@ export default function RosterCalendarPage() {
           </div>
           <div className="flex items-center gap-2 min-w-0">
             <button type="button" onClick={() => setShowPeopleFilter(true)}
-              aria-label="Choose whose roster is visible"
+              aria-label={ui('Choose whose roster is visible')}
               className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
-              👥 {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
+              👥 {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
             </button>
             <div className="hidden sm:flex items-center gap-1 max-w-[38vw] overflow-x-auto">
               <button type="button" onClick={() => updateVisibleUsers(visibleProfiles.map(p => p.id))}
@@ -879,11 +933,11 @@ export default function RosterCalendarPage() {
               <option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option>
             </select>
             {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
-            <button type="button" onClick={openProfileEditor} className="min-h-9 rounded-lg bg-indigo-50 text-indigo-800 px-2.5 text-xs font-semibold">👤 Profile</button>
+            <button type="button" onClick={openProfileEditor} className="min-h-9 rounded-lg bg-indigo-50 text-indigo-800 px-2.5 text-xs font-semibold">👤 {ui('Profile')}</button>
             <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">↪ {t.logoutBtn}</button>
           </div>
           <button type="button" onClick={() => setShowMobileMenu(v => !v)}
-            aria-label="Open roster settings" aria-expanded={showMobileMenu}
+            aria-label={ui('Open roster settings')} aria-expanded={showMobileMenu}
             className="sm:hidden h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 text-xl font-bold">☰</button>
         </div>
         {showMobileMenu && <div className="sm:hidden mt-2 rounded-xl border border-slate-200 bg-white p-2 flex flex-wrap items-center gap-2">
@@ -892,7 +946,7 @@ export default function RosterCalendarPage() {
           <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
             className="h-10 rounded-lg border px-2 text-xs font-semibold"><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
           {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg bg-slate-100 px-3 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
-          <button type="button" onClick={openProfileEditor} className="h-10 rounded-lg bg-indigo-50 text-indigo-800 px-3 text-xs font-semibold">👤 Profile</button>
+          <button type="button" onClick={openProfileEditor} className="h-10 rounded-lg bg-indigo-50 text-indigo-800 px-3 text-xs font-semibold">👤 {ui('Profile')}</button>
           <button type="button" onClick={handleLogout} className="h-10 rounded-lg bg-slate-100 px-3 text-xs font-semibold">↪ {t.logoutBtn}</button>
         </div>}
       </header>
@@ -900,7 +954,7 @@ export default function RosterCalendarPage() {
         <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0 w-full">
             <div className="flex items-center gap-1 min-w-0 flex-1">
-              <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-9 w-6 sm:w-9 shrink-0 rounded-lg bg-slate-100 text-lg font-bold">‹</button>
+              <button type="button" onClick={() => stepDate(-1)} aria-label={ui('Previous period')} className="h-9 w-6 sm:w-9 shrink-0 rounded-lg bg-slate-100 text-lg font-bold">‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
                 className="h-9 px-1.5 sm:px-3 shrink-0 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
               <span className="min-w-0 flex-1 text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold text-blue-800 whitespace-normal break-normal">
@@ -920,11 +974,11 @@ export default function RosterCalendarPage() {
             {/* Mobile: abbreviated closed selector, full option names when opened */}
               <div className="sm:hidden relative shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
               <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
-              <select aria-label="Calendar view" value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+              <select aria-label={ui('Calendar view')} value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                 {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
               </select>
             </div>
-            <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-9 w-6 sm:w-9 shrink-0 rounded-lg bg-slate-100 text-lg font-bold">›</button>
+            <button type="button" onClick={() => stepDate(1)} aria-label={ui('Next period')} className="h-9 w-6 sm:w-9 shrink-0 rounded-lg bg-slate-100 text-lg font-bold">›</button>
           </div>
         </section>
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
@@ -1010,7 +1064,7 @@ export default function RosterCalendarPage() {
                         <p className="text-xs mt-1 bg-black/20 px-2 py-0.5 rounded">{tr(entry.notes)}</p>
                       )}
                     </div>
-                    {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="ml-2 rounded-lg bg-white/25 px-2 py-1 text-xs">✎ Notes / stamp</button>}
+                    {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="ml-2 rounded-lg bg-white/25 px-2 py-1 text-xs">✎ {ui('Notes / stamp')}</button>}
                     {canEditUserRoster(entry.user_id) && (
                       <button
                         onClick={() => handleRemoveEntry(entry.id)}
@@ -1043,10 +1097,10 @@ export default function RosterCalendarPage() {
         </div>
       </main>
         {canCreateShiftTypes && (
-          <section aria-label="Choose a shift to place" className="w-full border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(15,23,42,0.06)] px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <section aria-label={ui('Choose a shift to place')} className="w-full border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(15,23,42,0.06)] px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <div className="flex items-center gap-2 min-w-0 max-w-none mx-auto">
               <span className="shrink-0 text-[11px] font-bold text-slate-500">▦</span>
-              <div role="group" aria-label="Swipe to choose a shift" className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
+              <div role="group" aria-label={ui('Swipe to choose a shift')} className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                 {assignableShiftTypes.map(st => {
                   const chosen = !isDeleteMode && activeShiftTypeId === st.id;
@@ -1063,7 +1117,7 @@ export default function RosterCalendarPage() {
                 })}
               </div>
               {activeShiftTypeId && !isDeleteMode && <button type="button" onClick={() => setActiveShiftTypeId(null)}
-                aria-label="Clear selected shift" className="shrink-0 h-9 w-9 rounded-lg bg-slate-100 text-slate-600 font-bold">✕</button>}
+                aria-label={ui('Clear selected shift')} className="shrink-0 h-9 w-9 rounded-lg bg-slate-100 text-slate-600 font-bold">✕</button>}
               <div className="shrink-0 border-l border-slate-200 pl-2 ml-auto">
               <button type="button" onClick={() => { const next = !isDeleteMode; setIsDeleteMode(next); if(next) setActiveShiftTypeId(null); }}
                 aria-label={isDeleteMode ? t.deleteModeActiveBtn : t.deleteModeBtn}
@@ -1078,53 +1132,53 @@ export default function RosterCalendarPage() {
         )}
       {editingShift && (
         <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-3" onClick={() => setEditingShift(null)}>
-          <div role="dialog" aria-modal="true" aria-label="Edit shift details" className="w-full max-w-sm bg-white rounded-2xl p-4 space-y-3" onClick={e => e.stopPropagation()}>
-            <h2 className="font-bold">✎ Shift notes and stamp</h2>
+          <div role="dialog" aria-modal="true" aria-label={ui('Edit shift details')} className="w-full max-w-sm bg-white rounded-2xl p-4 space-y-3" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold">✎ {ui('Shift notes and stamp')}</h2>
             <p className="text-sm">{editingShift.profiles?.avatar_icon || '👤'} {editingShift.profiles?.display_name} · {editingShift.shift_date} · {editingShift.shift_types?.short_code}</p>
-            <label className="block text-sm">Stamp
-              <select value={shiftStampDraft} onChange={e => setShiftStampDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1"><option value="">None</option><option value="TL">TL</option><option value="Extra">Extra</option><option value="Casual">Casual</option></select>
+            <label className="block text-sm">{ui('Stamp')}
+              <select value={shiftStampDraft} onChange={e => setShiftStampDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1"><option value="">{ui('None')}</option><option value="TL">TL</option><option value="Extra">Extra</option><option value="Casual">Casual</option></select>
             </label>
-            <label className="block text-sm">Shift note
-              <textarea value={shiftNoteDraft} maxLength={2000} onChange={e => setShiftNoteDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1" rows={4} placeholder="Optional note..." />
+            <label className="block text-sm">{ui('Shift note')}
+              <textarea value={shiftNoteDraft} maxLength={2000} onChange={e => setShiftNoteDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1" rows={4} placeholder={ui('Optional note...')} />
             </label>
             {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
-            <div className="flex gap-2"><button type="button" className="flex-1 rounded-lg border p-2" onClick={() => setEditingShift(null)}>Cancel</button><button type="button" className="flex-1 rounded-lg bg-blue-600 text-white p-2" onClick={saveShiftDetails}>Save</button></div>
+            <div className="flex gap-2"><button type="button" className="flex-1 rounded-lg border p-2" onClick={() => setEditingShift(null)}>{ui('Cancel')}</button><button type="button" className="flex-1 rounded-lg bg-blue-600 text-white p-2" onClick={saveShiftDetails}>{ui('Save')}</button></div>
           </div>
         </div>
       )}
       {showProfileEditor && (
         <div className="fixed inset-0 z-[70] bg-slate-900/50 flex items-center justify-center p-3" onClick={() => setShowProfileEditor(false)}>
           <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between"><h2 className="text-lg font-bold">👤 My profile</h2><button type="button" aria-label="Close profile" onClick={() => setShowProfileEditor(false)}>✕</button></div>
-            <label className="block text-sm font-medium">Display name
+            <div className="flex items-center justify-between"><h2 className="text-lg font-bold">👤 {ui('My profile')}</h2><button type="button" aria-label={ui('Close profile')} onClick={() => setShowProfileEditor(false)}>✕</button></div>
+            <label className="block text-sm font-medium">{ui('Display name')}
               <input required maxLength={60} value={profileName} onChange={e => setProfileName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
-            <label className="flex items-center gap-3 text-sm font-medium">My colour
+            <label className="flex items-center gap-3 text-sm font-medium">{ui('My colour')}
               <input type="color" value={profileColor} onChange={e => setProfileColor(e.target.value)} className="h-10 w-14" />
             </label>
-            <fieldset><legend className="text-sm font-medium mb-2">My icon</legend>
+            <fieldset><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
               <div className="flex flex-wrap gap-2">{['👤','👨🏻','👩🏻','👵🏻','👴🏻','👵🏼','👴🏼','👶🏻','🧒🏻','👦🏻','👧🏻','😊','😎','🦊','🐱','🐼','🐨','🦋','🌻','⭐','🌈','❤️','🚀','☕','🎨','🏥'].map(icon => (
                 <button type="button" key={icon} aria-label={`Choose ${({'👨🏻':'Male','👩🏻':'Female','👵🏻':'Grandma','👴🏻':'Grandpa','👵🏼':'Grandma-in-law','👴🏼':'Grandpa-in-law','👶🏻':'Baby','🧒🏻':'Child','👦🏻':'Boy','👧🏻':'Girl'} as Record<string,string>)[icon] || icon}`} aria-pressed={profileIcon === icon} onClick={() => setProfileIcon(icon)} className={`h-11 w-11 rounded-xl text-2xl border ${profileIcon === icon ? 'border-blue-600 ring-2 ring-blue-200 bg-blue-50' : 'border-slate-200'}`}>{icon}</button>
               ))}</div>
             </fieldset>
-            <div className="border-t pt-3 space-y-2"><p className="font-semibold text-sm">Change password (optional)</p>
-              <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password (8+ characters)" className="w-full border rounded-lg p-2 text-sm" />
-              <input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Confirm new password" className="w-full border rounded-lg p-2 text-sm" />
-              <p className="text-xs text-slate-500">Leave both blank to keep your existing password.</p>
+            <div className="border-t pt-3 space-y-2"><p className="font-semibold text-sm">{ui('Change password (optional)')}</p>
+              <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder={ui('New password (8+ characters)')} className="w-full border rounded-lg p-2 text-sm" />
+              <input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder={ui('Confirm new password')} className="w-full border rounded-lg p-2 text-sm" />
+              <p className="text-xs text-slate-500">{ui('Leave both blank to keep your existing password.')}</p>
             </div>
             {profileMessage && <p role="alert" className="text-sm text-red-700">{profileMessage}</p>}
-            <div className="flex gap-2"><button type="button" onClick={() => setShowProfileEditor(false)} className="flex-1 rounded-lg border p-2">Cancel</button><button type="submit" disabled={profileBusy} className="flex-1 rounded-lg bg-blue-600 text-white p-2 disabled:opacity-50">{profileBusy ? 'Saving...' : 'Save changes'}</button></div>
+            <div className="flex gap-2"><button type="button" onClick={() => setShowProfileEditor(false)} className="flex-1 rounded-lg border p-2">{ui('Cancel')}</button><button type="submit" disabled={profileBusy} className="flex-1 rounded-lg bg-blue-600 text-white p-2 disabled:opacity-50">{profileBusy ? ui('Saving...') : ui('Save changes')}</button></div>
           </form>
         </div>
       )}
       {showPeopleFilter && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setShowPeopleFilter(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Visible rosters" onClick={e => e.stopPropagation()}
+          <div role="dialog" aria-modal="true" aria-label={ui('Visible rosters')} onClick={e => e.stopPropagation()}
             className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div><h2 className="font-bold text-slate-900">👥 {t.showAllBtn} / {t.privacyVisibleLabel}</h2>
               <p className="text-[11px] text-slate-500">🟢 Connected · ⚪ Offline</p></div>
-              <button type="button" onClick={() => setShowPeopleFilter(false)} className="h-9 w-9 rounded-lg bg-slate-100 font-bold" aria-label="Close">✕</button>
+              <button type="button" onClick={() => setShowPeopleFilter(false)} className="h-9 w-9 rounded-lg bg-slate-100 font-bold" aria-label={ui('Close')}>✕</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {visibleProfiles.map(p => {
@@ -1234,7 +1288,7 @@ export default function RosterCalendarPage() {
                       {entry.notes ? ` • ${tr(entry.notes)}` : ''}
                     </div>
                   </div>
-                  {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="bg-white/25 px-2 py-1 rounded-lg text-xs">✎ Notes / stamp</button>}
+                  {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="bg-white/25 px-2 py-1 rounded-lg text-xs">✎ {ui('Notes / stamp')}</button>}
                   {canEditUserRoster(entry.user_id) && (
                     <button
                       onClick={() => handleRemoveEntry(entry.id)}
@@ -1248,20 +1302,20 @@ export default function RosterCalendarPage() {
             </div>
 
             <section className="border-t pt-3 space-y-2">
-              <div className="flex justify-between items-center gap-2"><h3 className="text-sm font-bold">📝 Date sticky notes</h3>
-                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={showOthersNotes} onChange={e => setShowOthersNotes(e.target.checked)} /> Show others</label></div>
+              <div className="flex justify-between items-center gap-2"><h3 className="text-sm font-bold">📝 {ui('Date sticky notes')}</h3>
+                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={showOthersNotes} onChange={e => setShowOthersNotes(e.target.checked)} /> {ui('Show others')}</label></div>
               {visibleStickyNotes.filter(n => n.note_date === selectedDate).map(n => (
                 <div key={n.id} className="rounded-xl bg-amber-50 border border-amber-200 p-2 text-xs">
-                  <div className="flex justify-between gap-2"><span className="font-semibold">{n.profiles?.avatar_icon || '👤'} {n.profiles?.display_name || 'User'} · {n.is_public ? '👁 Shared' : '🔒 Private'}</span>
-                  {n.user_id === me.id && <span className="flex gap-2"><button type="button" onClick={() => startStickyEdit(n)}>✎ Edit</button><button type="button" onClick={() => deleteSticky(n.id)}>🗑 Delete</button></span>}</div>
+                  <div className="flex justify-between gap-2"><span className="font-semibold">{n.profiles?.avatar_icon || '👤'} {n.profiles?.display_name || 'User'} · {n.is_public ? '👁 ' + ui('Shared') : '🔒 ' + ui('Private')}</span>
+                  {n.user_id === me.id && <span className="flex gap-2"><button type="button" onClick={() => startStickyEdit(n)}>✎ {ui('Edit')}</button><button type="button" onClick={() => deleteSticky(n.id)}>🗑 {ui('Delete')}</button></span>}</div>
                   <p className="whitespace-pre-wrap break-words mt-1">{n.content}</p>
                 </div>
               ))}
-              <textarea maxLength={2000} value={stickyDraft} onChange={e => setStickyDraft(e.target.value)} placeholder="Write a sticky note for this date..." className="w-full rounded-lg border p-2 text-sm" rows={2} />
-              <div className="flex flex-wrap gap-2 items-center"><label className="text-xs"><input type="checkbox" checked={stickyPublic} onChange={e => setStickyPublic(e.target.checked)} /> Visible to others</label>
-                 <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={stickyOnCalendar} onChange={e => setStickyOnCalendar(e.target.checked)} /> Show on calendar</label>
-                <button type="button" onClick={saveSticky} className="bg-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">{editingStickyId ? 'Update note' : '+ Add note'}</button>
-                {editingStickyId && <button type="button" onClick={() => startStickyEdit()} className="text-xs underline">Cancel edit</button>}</div>
+              <textarea maxLength={2000} value={stickyDraft} onChange={e => setStickyDraft(e.target.value)} placeholder={ui('Write a sticky note for this date...')} className="w-full rounded-lg border p-2 text-sm" rows={2} />
+              <div className="flex flex-wrap gap-2 items-center"><label className="text-xs"><input type="checkbox" checked={stickyPublic} onChange={e => setStickyPublic(e.target.checked)} /> {ui('Visible to others')}</label>
+                 <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={stickyOnCalendar} onChange={e => setStickyOnCalendar(e.target.checked)} /> {ui('Show on calendar')}</label>
+                <button type="button" onClick={saveSticky} className="bg-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">{editingStickyId ? ui('Update note') : ui('+ Add note')}</button>
+                {editingStickyId && <button type="button" onClick={() => startStickyEdit()} className="text-xs underline">{ui('Cancel edit')}</button>}</div>
               {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
             </section>
             {canCreateShiftTypes && assignableShiftTypes.length > 0 && (
@@ -1618,7 +1672,7 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
 
-              {stickyDates.has(cell.ymd) && !calendarNotes.some(n => n.note_date === cell.ymd) && <span aria-label="Date has sticky notes" title="Sticky notes" className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
+              {stickyDates.has(cell.ymd) && !calendarNotes.some(n => n.note_date === cell.ymd) && <span aria-label={ui('Date has sticky notes')} title={ui('Sticky notes')} className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
               {hasShifts && (
                 <DayShiftBands
                   entries={dayEntries}
