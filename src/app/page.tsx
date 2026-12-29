@@ -896,7 +896,7 @@ export default function RosterCalendarPage() {
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.2.0</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.3.0</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
@@ -1163,7 +1163,7 @@ export default function RosterCalendarPage() {
             <label className="block text-sm font-medium">Chinese display name (中文名称)
               <input maxLength={60} value={profileChineseName} onChange={e => setProfileChineseName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
-            <div className="space-y-1"><div className="text-sm font-medium">{ui('My colour')}</div><ColorStudio value={profileColor} onChange={setProfileColor} /></div>
+            <div className="space-y-1"><div className="text-sm font-medium">{ui('My colour')}</div><ColorStudio value={profileColor} onChange={setProfileColor} lang={lang} /></div>
             <fieldset><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
               <FacePicker value={profileIcon} onChange={setProfileIcon} />
             </fieldset>
@@ -1436,7 +1436,7 @@ export default function RosterCalendarPage() {
 
               <div className="col-span-2 sm:col-span-6">
                 <label className="block text-[11px] text-slate-500 mb-0.5">{t.colorLabel}</label>
-                <ColorStudio value={typeColor} onChange={setTypeColor} />
+                <ColorStudio value={typeColor} onChange={setTypeColor} lang={lang} />
               </div>
 
               <button type="submit" className="bg-blue-600 text-white py-1.5 px-3 rounded-lg text-xs font-medium">
@@ -1555,7 +1555,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 onMouseLeave={onLeaveShift}
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                className={`relative flex-1 min-h-[19px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                className={`relative flex-1 min-h-[20px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
                 <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-30 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full">{entry.profiles?.avatar_icon || '👤'}</span>
                 {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
                 <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
@@ -1689,11 +1689,11 @@ function MonthGrid({
                   onDeleteEntry={onDeleteEntry}
                   onHoverShift={onHoverShift}
                   onLeaveShift={onLeaveShift}
-                  compact={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55}
+                  compact={calendarNotes.some(n => n.note_date === cell.ymd) && (dayEntries.length > 2 || calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55)}
                 />
               )}
               {calendarNotes.some(n => n.note_date === cell.ymd) && (
-                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-[1.15] px-0.5 py-0`}
+                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden rounded-md border border-amber-200 bg-amber-50 text-amber-950 text-[9px] sm:text-[11px] leading-[1.2] px-1 py-0.5 mt-0.5`}
                   title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
                   <div className="whitespace-normal break-words [overflow-wrap:anywhere]">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content.replace(/\s*\n+\s*/g, ' ')).join(' · ')}</div>
                 </div>
