@@ -1000,6 +1000,7 @@ export default function RosterCalendarPage() {
               entriesByDate={entriesByDate}
               stickyDates={stickyDates}
               calendarNotes={visibleStickyNotes.filter(n => n.show_on_calendar)}
+              ui={ui}
               weekdaysShort={t.weekdaysShort}
               isPaintMode={!!activeShiftType}
               isDeleteMode={isDeleteMode}
@@ -1571,6 +1572,7 @@ function MonthGrid({
   entriesByDate,
   stickyDates,
   calendarNotes,
+  ui,
   weekdaysShort,
   isPaintMode,
   isDeleteMode,
@@ -1586,6 +1588,7 @@ function MonthGrid({
   entriesByDate: Record<string, RosterEntry[]>;
   stickyDates: Set<string>;
   calendarNotes: StickyNote[];
+  ui: (label: string) => string;
   weekdaysShort: string[];
   isPaintMode: boolean;
   isDeleteMode: boolean;
