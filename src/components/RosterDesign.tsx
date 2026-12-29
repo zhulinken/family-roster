@@ -1,7 +1,33 @@
 'use client';
 import { useState } from 'react';
 
-export const FACE_ICONS = ['👤','👨🏻','👨🏼','👨🏽','👨🏾','👨🏿','👩🏻','👩🏼','👩🏽','👩🏾','👩🏿','👦🏻','👦🏼','👦🏽','👦🏾','👧🏻','👧🏼','👧🏽','👧🏾','👶🏻','👶🏼','👶🏽','👶🏾','🧒🏻','🧒🏼','🧒🏽','👴🏻','👴🏼','👴🏽','👴🏾','👵🏻','👵🏼','👵🏽','👵🏾','🧑🏻','🧑🏼','🧑🏽','🧑🏾','🧑‍🦳','🧑‍🦰','🧑‍🦱','🧑‍🦲','👨‍🦳','👩‍🦳','👨‍🦰','👩‍🦰','👨‍🦱','👩‍🦱','🧙🏻','🧝🏻','🧑‍🚀','🤖','👽','😊','😎','🐼'];
+// Use standalone emoji rather than joined sequences that can render as two icons.
+export const AVATAR_GROUPS: Record<string,string[]> = {
+  'People': ['👤','😀','😃','😄','😁','😆','😅','😂','🙂','😊','😇','🥰','😍','🤩','😎','🤓','🧐','🥳','😴','🤠','👶','🧒','👦','👧','🧑','👨','👩','👴','👵'],
+  'Professions': ['👮','👷','💂','🕵','🩺','💊','💉','🍳','📚','🔬','🔧','🛠️','🚀','🎓','💼','🎤'],
+  'Animals': ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦉','🦄','🐙','🐢','🐬','🦋'],
+  'Nature': ['🌞','🌝','🌛','⭐','🌟','🌈','☀️','🌻','🌷','🌹','🌺','🌸','🌼','🍀','🌿','🌵','🌲','🍁','🍄','🔥','❄️','🌊'],
+  'Symbols': ['❤️','💙','💚','💜','🧡','💛','💎','🎯','🎨','🎵','🎸','⚽','🏀','🏆','🎲','🎮','🚀','✈️','🚲','🚗','⚓','🔔'],
+  'Fun': ['🤖','👽','👻','🎃','💀','🤡','👑','🧙','🧚','🧛','🧟','🦸','🦹','🍕','🍉','🍓','🍩','🍪','🧁','🎁','🎈','🎉']
+};
+const SKIN_TONES = ['🏻','🏼','🏽','🏾','🏿'];
+const PEOPLE_BASE = ['👶','🧒','👦','👧','🧑','👨','👩','👴','👵','👮','👷','💂','🕵','🧙','🧚','🧛','🧝','🦸','🦹'];
+const HUMAN_FACES = ['😀','😃','😄','😁','😆','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','😮','😯','😲','🥱','😴','😷','🤒','🤕','🤠','😎','🤓','🧐','🥳','🥺','😢','😭','😤','😡','🤯','😱'];
+// A skin-tone modifier belongs to the same emoji; joined family sequences are excluded.
+AVATAR_GROUPS['People'] = Array.from(new Set([...AVATAR_GROUPS['People'], ...HUMAN_FACES,
+  ...PEOPLE_BASE.slice(0,9).flatMap(base=>[base,...SKIN_TONES.map(tone=>base+tone)])]));
+AVATAR_GROUPS['Professions'] = Array.from(new Set([...AVATAR_GROUPS['Professions'],
+  ...PEOPLE_BASE.slice(9).flatMap(base=>[base,...SKIN_TONES.map(tone=>base+tone)]),
+  '👨','👩','🧑','🩺','💊','💉','🔬','📚','🍳','🎨','🎓','🎤','💼','🚀','⚖️','🛠️','🚒','🚑','🚓']));
+AVATAR_GROUPS['Animals'].push('🐺','🦝','🐗','🐴','🦓','🦒','🐘','🦏','🦛','🐪','🐫','🦙','🐐','🐑','🐿️','🦔','🦇','🐳','🦈','🐊','🦖','🦕','🐝','🐞','🪲','🦀','🦞','🦐','🦑');
+AVATAR_GROUPS['Nature'].push('🌱','🌳','🌴','🌾','🍂','🍃','☘️','🌵','🌍','🌎','🌏','🌕','🌙','🌚','🌤️','⛅','🌦️','🌧️','⛈️','🌩️','🌨️','🌪️','🌫️','🌊');
+AVATAR_GROUPS['Symbols'].push('🩷','🩵','🩶','🖤','🤍','🤎','💖','💗','💓','💞','💕','💯','✅','☑️','🔆','🔅','🔑','🔒','🎀','🎗️','🏅','🥇','🥈','🥉','🧿');
+AVATAR_GROUPS['Fun'].push('🍔','🍟','🌭','🥨','🥐','🥞','🧇','🍿','🍫','🍬','🍭','🍰','🎂','🍦','🧋','☕','🍵','🎪','🎭','🎬','🪄','🪅','🎊','🪩');
+export const FACE_ICONS = Array.from(new Set(Object.values(AVATAR_GROUPS).flat()));
+export function singleAvatar(icon?:string|null):string {
+  const raw=(icon||'👤').trim().split(/\s+/)[0].split('\u200d')[0];
+  return raw || '👤';
+}
 export const STAMP_OPTIONS = [{ value:'', icon:'◯', label:'None' },{value:'TL',icon:'⭐',label:'TL'},{value:'Extra',icon:'➕',label:'Extra'},{value:'Casual',icon:'🧑‍💼',label:'Casual'}];
 export const VIEW_ICONS: Record<string,string> = { month:'🗓️', fortnight:'🔁', week:'📆', day:'📍', year:'🗂️' };
 
@@ -23,8 +49,12 @@ const THEMES: Record<string,string[]> = {
 function hexToRgb(hex:string){const h=hex.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
 function blend(hex:string,other:string,t:number){const a=hexToRgb(hex),b=hexToRgb(other);return '#'+a.map((n,i)=>Math.round(n*(1-t)+b[i]*t).toString(16).padStart(2,'0')).join('').toUpperCase();}
 export function FacePicker({value,onChange}:{value:string;onChange:(v:string)=>void}){
- return <div role="group" aria-label="Profile icon" className="grid grid-cols-7 sm:grid-cols-9 gap-1.5 max-h-44 overflow-y-auto rounded-xl border border-slate-200 p-2 bg-slate-50">
- {FACE_ICONS.map((icon,i)=><button type="button" key={i} title={`Avatar ${i+1}`} aria-label={`Choose avatar ${i+1}`} aria-pressed={value===icon} onClick={()=>onChange(icon)} className={`h-10 rounded-full text-xl flex items-center justify-center border ${value===icon?'bg-blue-100 border-blue-600 ring-2 ring-blue-200':'bg-white border-slate-200'}`}>{icon}</button>)}
+ const [group,setGroup]=useState('People');
+ return <div className="rounded-xl border border-slate-200 p-2 space-y-2 bg-slate-50">
+  <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Avatar categories">{Object.keys(AVATAR_GROUPS).map(g=><button type="button" key={g} role="tab" aria-selected={group===g} onClick={()=>setGroup(g)} className={`rounded-lg border px-2 py-1.5 text-xs whitespace-nowrap ${group===g?'bg-blue-100 border-blue-600':'bg-white'}`}>{g}</button>)}</div>
+  <div role="group" aria-label={group+' avatars'} className="grid grid-cols-7 sm:grid-cols-9 gap-1.5 max-h-44 overflow-y-auto">
+   {AVATAR_GROUPS[group].map((icon,i)=><button type="button" key={i} title={icon} aria-label={'Choose '+icon} aria-pressed={singleAvatar(value)===icon} onClick={()=>onChange(icon)} className={`h-10 rounded-full text-xl flex items-center justify-center border ${singleAvatar(value)===icon?'bg-blue-100 border-blue-600 ring-2 ring-blue-200':'bg-white border-slate-200'}`}>{icon}</button>)}
+  </div>
  </div>;
 }
 const LABELS: Record<string,[string,string,string]> = {
@@ -37,6 +67,7 @@ export function ColorStudio({value,onChange,lang='en'}:{value:string;onChange:(v
  const [query,setQuery]=useState(''); const [remote,setRemote]=useState<string[]>([]);
  const [busy,setBusy]=useState(false); const [error,setError]=useState('');
  const [remoteTitle,setRemoteTitle]=useState('');
+ const [coolorsUrl,setCoolorsUrl]=useState(''); const [coolorsColors,setCoolorsColors]=useState<string[]>([]); const [coolorsError,setCoolorsError]=useState('');
  const idx=lang==='zh'?1:lang==='ja'?2:0;
  const t=(en:string,zh:string,ja:string)=>[en,zh,ja][idx];
  const shades=[blend(base,'#000000',.45),blend(base,'#000000',.25),blend(base,'#000000',.12),base,blend(base,'#FFFFFF',.18),blend(base,'#FFFFFF',.36),blend(base,'#FFFFFF',.55)];
@@ -52,6 +83,17 @@ export function ColorStudio({value,onChange,lang='en'}:{value:string;onChange:(v
    } catch {setError(t('Palette service unavailable. Try again later.','调色板服务暂不可用，请稍后重试。','パレットサービスを利用できません。後ほど再試行してください。'));}
    finally {setBusy(false);}
  }
+ function importCoolors(){
+  setCoolorsError('');
+  try {
+   const u=new URL(coolorsUrl.trim());
+   if(u.protocol!=='https:' || !['coolors.co','www.coolors.co'].includes(u.hostname)) throw Error('Invalid domain');
+   const segment=u.pathname.split('/').filter(Boolean).pop()||'';
+   const parts=segment.split('-');
+   if(parts.length<2||parts.length>10||!parts.every(x=>/^[a-fA-F0-9]{6}$/.test(x))) throw Error('Invalid palette');
+   setCoolorsColors(parts.map(x=>'#'+x.toUpperCase()));
+  } catch {setCoolorsError(t('Paste a valid Coolors palette URL.','请粘贴有效的 Coolors 调色板链接。','有効なCoolorsパレットURLを入力してください。'));}
+ }
  const swatches=(colors:string[])=><div className="grid grid-cols-8 gap-1.5" role="group" aria-label={t('Palette colours','调色板颜色','パレットの色')}>
  {colors.map((c,i)=><button key={i} type="button" title={c} aria-label={t('Select','选择','選択')+' '+c} aria-pressed={value.toLowerCase()===c.toLowerCase()} onClick={()=>{setBase(c);onChange(c)}} style={{backgroundColor:c}} className={`aspect-square min-h-7 rounded-lg border border-black/10 ${value.toLowerCase()===c.toLowerCase()?'ring-2 ring-blue-600 ring-offset-1':''}`}/>)}</div>;
  return <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
@@ -60,6 +102,14 @@ export function ColorStudio({value,onChange,lang='en'}:{value:string;onChange:(v
  {swatches(THEMES[theme])}
  <div className="text-[11px] text-slate-500">{t('Shades ← base colour → tints','深色 ← 基础色 → 浅色','濃い色 ← 基本色 → 淡い色')}</div>
  {swatches(shades)}
+ <div className="border-t pt-2 space-y-2">
+ <div className="text-xs font-semibold">🎨 Coolors</div>
+ <p className="text-[11px] text-slate-500">{t('Browse and search live Coolors palettes in a new tab, then paste a share link.','在新标签页浏览搜索 Coolors 调色板，然后粘贴分享链接。','新しいタブでCoolorsのパレットを検索し、共有リンクを貼り付けてください。')}</p>
+ <a href="https://coolors.co/palettes/explore" target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg border px-3 py-2 text-xs font-semibold text-blue-700">{t('Browse / search Coolors ↗','浏览／搜索 Coolors ↗','Coolorsを閲覧・検索 ↗')}</a>
+ <div className="flex gap-1"><input type="url" aria-label="Coolors palette URL" className="min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-xs" value={coolorsUrl} onChange={e=>setCoolorsUrl(e.target.value)} placeholder="https://coolors.co/264653-2a9d8f-e9c46a"/><button type="button" onClick={importCoolors} className="rounded-lg bg-slate-100 px-3 text-xs font-semibold">{t('Import','导入','インポート')}</button></div>
+ {coolorsError&&<p role="alert" className="text-xs text-rose-600">{coolorsError}</p>}
+ {coolorsColors.length>0&&<>{swatches(coolorsColors)}<p className="text-[11px] text-slate-500">{t('Select a colour to apply.','点击颜色应用。','色を選んで適用します。')}</p></>}
+ </div>
  <div className="border-t pt-2 space-y-2"><div className="text-xs font-semibold">{t('Online palettes','在线调色板','オンラインパレット')}</div>
  <div className="flex gap-1"><input className="min-w-0 flex-1 rounded border px-2 py-1 text-sm" placeholder={t('Theme e.g. sunset','主题，例如日落','テーマ（夕焼けなど）')} value={query} onChange={e=>setQuery(e.target.value)} /><button disabled={busy||!query.trim()} type="button" onClick={()=>load('colormagic')} className="rounded bg-slate-100 px-2 py-1 text-xs disabled:opacity-40">{t('Search ColorMagic','搜索 ColorMagic','ColorMagic 検索')}</button></div>
  <button disabled={busy} type="button" onClick={()=>load('thecolorapi')} className="rounded bg-slate-100 px-2 py-1 text-xs disabled:opacity-40">{t('Generate harmony from base colour','根据基础色生成协调配色','基本色から調和色を生成')} · The Color API</button>

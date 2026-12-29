@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS } from '@/components/RosterDesign';
+import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from '@/components/RosterDesign';
 import { supabase } from '@/lib/supabase';
 
 type Profile = {
@@ -299,6 +299,7 @@ export default function RosterCalendarPage() {
   const [showOthersNotes, setShowOthersNotes] = useState(true);
   const [uiThemeMode, setUiThemeMode] = useState<'default'|'user'|'custom'>('user');
   const [uiThemeCustom, setUiThemeCustom] = useState('#3b82f6');
+  const [themeLoadedFor, setThemeLoadedFor] = useState<string | null>(null);
   const [stickyDraft, setStickyDraft] = useState('');
   const [stickyPublic, setStickyPublic] = useState(true);
   const [stickyOnCalendar, setStickyOnCalendar] = useState(false);
@@ -307,6 +308,7 @@ export default function RosterCalendarPage() {
   const [shiftNoteDraft, setShiftNoteDraft] = useState('');
   const [shiftStampDraft, setShiftStampDraft] = useState('');
   const [noteError, setNoteError] = useState('');
+  const [stickyLoadError, setStickyLoadError] = useState('');
 
   const [lang, setLang] = useState<Lang>('en');
   const t = TRANSLATIONS[lang];
@@ -318,6 +320,11 @@ export default function RosterCalendarPage() {
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
   const [showDayModal, setShowDayModal] = useState(false);
+  const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [showMobileViewPicker, setShowMobileViewPicker] = useState(false);
+  const [pickYear, setPickYear] = useState(new Date().getFullYear());
+  const [pickMonth, setPickMonth] = useState(new Date().getMonth());
+  const [notePreview, setNotePreview] = useState<{notes: StickyNote[]; x:number; y:number}|null>(null);
 
   const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
   const [showPeopleFilter, setShowPeopleFilter] = useState(false);
@@ -433,7 +440,7 @@ export default function RosterCalendarPage() {
   }, [lang, profiles, shiftTypes, entries, dynamicDict]);
 
   const loadAll = async (initializeUsers = false) => {
-    const [{ data: pData }, { data: stData }, { data: reData }, { data: stickyData }] = await Promise.all([
+    const [{ data: pData }, { data: stData }, { data: reData }, { data: stickyData, error: stickyFetchError }] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('shift_types').select('*').order('created_at'),
       supabase.from('roster_entries').select('*, shift_types(*), profiles(*)').order('created_at'),
@@ -451,6 +458,7 @@ export default function RosterCalendarPage() {
     }
     if (stData) setShiftTypes(stData);
     if (reData) setEntries(reData);
+    setStickyLoadError(stickyFetchError ? 'Sticky notes could not be loaded: ' + stickyFetchError.message : '');
     if (stickyData) setStickyNotes(stickyData.map((n: StickyNote) => ({...n, profiles: pData?.find((p: Profile) => p.id === n.user_id)})));
   };
 
@@ -620,12 +628,17 @@ export default function RosterCalendarPage() {
   }, [profiles, me]);
 
   const visibleStickyNotes = useMemo(() => stickyNotes.filter(n =>
-    n.user_id === me?.id || (me?.can_manage_users || (showOthersNotes && n.is_public && visibleUserIds.includes(n.user_id)))
-  ), [stickyNotes, me, showOthersNotes, visibleUserIds]);
+    n.user_id === me?.id || (me?.can_manage_users === true || (showOthersNotes && n.is_public))
+  ), [stickyNotes, me, showOthersNotes]);
+  useEffect(() => { if (!me?.id) return; const saved = localStorage.getItem('roster_show_others_notes_' + me.id); setShowOthersNotes(saved === null ? true : saved === 'true'); }, [me?.id]);
   const uiAccent = uiThemeMode === 'default' ? '#2563eb' : uiThemeMode === 'custom' ? uiThemeCustom : (me?.color || '#2563eb');
   const safeAccent = /^#[0-9a-fA-F]{6}$/.test(uiAccent) ? uiAccent : '#2563eb';
-  useEffect(() => { if (!me?.id) return; try { const raw = localStorage.getItem('roster_ui_theme_' + me.id); if(raw){ const v=JSON.parse(raw); if(['default','user','custom'].includes(v.mode)) setUiThemeMode(v.mode); if(/^#[0-9a-fA-F]{6}$/.test(v.color)) setUiThemeCustom(v.color); } } catch {} }, [me?.id]);
-  useEffect(() => { if(me?.id) localStorage.setItem('roster_ui_theme_' + me.id, JSON.stringify({mode:uiThemeMode,color:uiThemeCustom})); }, [me?.id,uiThemeMode,uiThemeCustom]);
+  const themeTint = `color-mix(in srgb, ${safeAccent} 12%, white)`;
+  const visibilityStyle = me?.is_roster_public ? {backgroundColor:`color-mix(in srgb, ${safeAccent} 27%, white)`,color:'#172033',borderColor:safeAccent} : {backgroundColor:`color-mix(in srgb, ${safeAccent} 7%, white)`,color:`color-mix(in srgb, ${safeAccent} 65%, #444444)`,borderColor:`color-mix(in srgb, ${safeAccent} 30%, white)`};
+  const stampIcon = (stamp?: string|null) => STAMP_OPTIONS.find(x => x.value === stamp)?.icon || '';
+  const userIcon = (icon?: string|null) => singleAvatar(icon);
+  useEffect(() => { if (!me?.id) return; try { const raw = localStorage.getItem('roster_ui_theme_' + me.id); if(raw){ const v=JSON.parse(raw); if(['default','user','custom'].includes(v.mode)) setUiThemeMode(v.mode); if(/^#[0-9a-fA-F]{6}$/.test(v.color)) setUiThemeCustom(v.color); } } catch {} finally { setThemeLoadedFor(me.id); } }, [me?.id]);
+  useEffect(() => { if(me?.id && themeLoadedFor === me.id) localStorage.setItem('roster_ui_theme_' + me.id, JSON.stringify({mode:uiThemeMode,color:uiThemeCustom})); }, [me?.id,themeLoadedFor,uiThemeMode,uiThemeCustom]);
   const stickyDates = useMemo(() => new Set(visibleStickyNotes.map(n => n.note_date)), [visibleStickyNotes]);
   const entriesByDate = useMemo(() => {
     const map: Record<string, RosterEntry[]> = {};
@@ -862,15 +875,18 @@ export default function RosterCalendarPage() {
     if (newPassword && (newPassword.length < 8 || newPassword !== confirmPassword)) {
       setProfileMessage('Password must be at least 8 characters and match confirmation.'); return;
     }
+    if (name === me.display_name && profileChineseName.trim() === (me.display_name_zh || '') && profileColor === me.color && profileIcon === (me.avatar_icon || '👤') && !newPassword) { setShowProfileEditor(false); return; }
     setProfileBusy(true);
     setProfileMessage('');
     try {
-      const { error } = await supabase.rpc('update_my_profile', {
-        p_display_name: name, p_color: profileColor, p_avatar_icon: profileIcon,
+      // Dedicated, unambiguous RPC avoids overloaded update_my_profile functions.
+      const { error } = await supabase.rpc('roster_save_my_profile_v1', {
+        p_display_name: name,
+        p_display_name_zh: profileChineseName.trim() || null,
+        p_color: profileColor,
+        p_avatar_icon: profileIcon,
       });
-      if (error) throw error;
-      const { error: chineseError } = await supabase.rpc('set_my_chinese_display_name', { p_name: profileChineseName.trim() || null });
-      if (chineseError) throw chineseError;
+      if (error) throw new Error('Profile update failed: ' + error.message);
       await loadAll(false);
       if (newPassword) {
         const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
@@ -895,30 +911,30 @@ export default function RosterCalendarPage() {
   const selectedDayEntries = entriesByDate[selectedDate] || [];
 
   return (
-    <div className="h-[100dvh] min-h-0 flex flex-col bg-white overflow-hidden select-none" style={{'--roster-accent':safeAccent} as React.CSSProperties}>
+    <div className="roster-theme h-[100dvh] min-h-0 flex flex-col bg-white overflow-hidden select-none" style={{'--roster-accent':safeAccent} as React.CSSProperties}>
       <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm" style={{borderBottomColor:safeAccent}}>
         <div className="w-full mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.3.1</span></div>
-              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.4</span></div>
+              <p className="text-[11px] sm:text-xs text-slate-500 truncate">{userIcon(me.avatar_icon)} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2 min-w-0">
             <button type="button" onClick={() => setShowPeopleFilter(true)}
               aria-label={ui('Choose whose roster is visible')}
-              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-1 text-[11px] font-bold text-blue-800 whitespace-nowrap overflow-visible">
-              👥 {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
+              className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border px-1 text-[11px] font-bold whitespace-nowrap overflow-visible" style={{backgroundColor:themeTint,borderColor:safeAccent,color:safeAccent}}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="inline-block align-middle"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/></svg> {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
             </button>
             <div className="hidden sm:flex items-center gap-1 max-w-[38vw] overflow-x-auto">
               <button type="button" onClick={() => updateVisibleUsers(visibleProfiles.map(p => p.id))}
-                className="min-h-9 px-3 rounded-lg bg-slate-800 text-white text-xs font-bold">👥 {t.showAllBtn}</button>
+                className="min-h-9 px-3 rounded-lg text-white text-xs font-bold" style={{backgroundColor:safeAccent}}>👥 {t.showAllBtn}</button>
               {visibleProfiles.map(p => <button type="button" key={p.id} onClick={() => toggleUserVisibility(p.id)}
                 className={`min-h-9 px-3 rounded-lg text-xs font-semibold border ${visibleUserIds.includes(p.id) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>
-                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{p.avatar_icon || '👤'} {personName(p)}
+                <span className="inline-block w-2 h-2 rounded-full mr-1" style={{backgroundColor:p.color}} />{userIcon(p.avatar_icon)} {personName(p)}
                 <span className={`inline-block ml-1 h-2 w-2 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
                   title={ui(onlineUserIds.includes(p.id) ? 'Online' : 'Offline')} aria-label={ui(onlineUserIds.includes(p.id) ? 'Online' : 'Offline')} />
               </button>)}
@@ -931,7 +947,7 @@ export default function RosterCalendarPage() {
           </div>
           <div className="hidden sm:flex items-center justify-end gap-1.5 sm:gap-3">
             <button type="button" onClick={handleToggleMyRosterPrivacy}
-              className={`min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border ${me.is_roster_public ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}`}>
+              className="min-h-9 px-2 sm:px-3 rounded-lg text-xs font-semibold border" style={visibilityStyle}>
               {me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}
             </button>
             <select aria-label="Language" value={lang} onChange={(e) => handleLanguageChange(e.target.value as Lang)}
@@ -944,51 +960,52 @@ export default function RosterCalendarPage() {
           </div>
           <button type="button" onClick={() => setShowMobileMenu(v => !v)}
             aria-label={ui('Open roster settings')} aria-expanded={showMobileMenu}
-            className="sm:hidden h-10 w-10 shrink-0 rounded-xl border border-slate-200 bg-slate-50 text-xl font-bold">☰</button>
+            className="sm:hidden h-10 w-10 shrink-0 rounded-xl border text-xl font-bold" style={{backgroundColor:themeTint,borderColor:safeAccent,color:safeAccent}}>☰</button>
         </div>
-        {showMobileMenu && <div className="sm:hidden mt-2 rounded-xl border border-slate-200 bg-white p-2 flex flex-wrap items-center gap-2">
+        {showMobileMenu && <div className="sm:hidden mt-2 rounded-xl border p-2 flex flex-wrap items-center gap-2" style={{borderColor:safeAccent,backgroundColor:themeTint}}>
           <button type="button" onClick={handleToggleMyRosterPrivacy}
-            className={`h-10 px-3 rounded-lg border text-xs font-semibold ${me.is_roster_public ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-rose-100 border-rose-400 text-rose-900'}`}>{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
+            className="h-10 px-3 rounded-lg border text-xs font-semibold" style={visibilityStyle}>{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
           <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
-            className="h-10 rounded-lg border px-2 text-xs font-semibold"><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
-          {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg bg-slate-100 px-3 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
-          <button type="button" onClick={openProfileEditor} className="h-10 rounded-lg bg-indigo-50 text-indigo-800 px-3 text-xs font-semibold">👤 {ui('Profile')}</button>
-          <button type="button" onClick={handleLogout} className="h-10 rounded-lg bg-slate-100 px-3 text-xs font-semibold">↪ {t.logoutBtn}</button>
+            className="h-10 rounded-lg border px-2 text-xs font-semibold" style={{borderColor:safeAccent,color:safeAccent,backgroundColor:"white"}}><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
+          {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>⚙ {t.usersBtn}</Link>}
+          <button type="button" onClick={openProfileEditor} className="h-10 rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>👤 {ui('Profile')}</button>
+          <button type="button" onClick={handleLogout} className="h-10 rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>↪ {t.logoutBtn}</button>
         </div>}
       </header>
       <main className="flex-1 flex flex-col min-h-0 max-w-none w-full mx-auto px-0 sm:px-1 py-0.5 gap-0.5">
         <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0 w-full">
             <div className="flex items-center gap-1 min-w-0 flex-1">
-              <button type="button" onClick={() => stepDate(-1)} aria-label={ui('Previous period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold">‹</button>
+              <button type="button" onClick={() => stepDate(-1)} aria-label={ui('Previous period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg text-xl font-bold" style={{backgroundColor:themeTint,color:safeAccent}}>‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
                 className="h-9 px-1.5 sm:px-3 shrink-0 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
-              <label title={ui('Choose calendar month')} className="relative min-w-0 flex-1 cursor-pointer text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold text-blue-800 whitespace-normal break-normal focus-within:ring-2 focus-within:ring-blue-400 rounded-lg">
+              <button type="button" title={ui('Choose calendar month')} aria-label={ui('Choose calendar month')}
+                onClick={() => {setPickYear(cursorDate.getFullYear());setPickMonth(cursorDate.getMonth());setShowMonthPicker(true);}}
+                className="min-w-0 flex-1 text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold rounded-lg" style={{color:safeAccent}}>
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
                   ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
                   : cursorDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
-                <input type="month" aria-label={ui('Choose calendar month')} title={ui('Choose calendar month')}
-                  value={`${cursorDate.getFullYear()}-${String(cursorDate.getMonth() + 1).padStart(2, '0')}`}
-                  onChange={e => { if (!/^\d{4}-\d{2}$/.test(e.target.value)) return; const [year, month] = e.target.value.split('-').map(Number); if (month < 1 || month > 12) return; setCursorDate(new Date(year, month - 1, 1)); if (viewMode === 'day') setSelectedDate(toYMD(new Date(year, month - 1, 1))); }}
-                  className="absolute inset-0 h-full w-full opacity-0 cursor-pointer" />
-              </label>
+              </button>
             </div>
-            <div className="hidden sm:flex ml-auto rounded-xl bg-slate-100 p-1 gap-1">
+            <div className="hidden sm:flex ml-auto rounded-xl p-1 gap-1" style={{backgroundColor:themeTint}}>
               {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
                 <button type="button" key={mode} onClick={() => setViewMode(mode)}
-                  className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow text-blue-700' : 'text-slate-600'}`}>
+                  className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow' : 'text-slate-600'}`} style={viewMode === mode ? {color:safeAccent} : undefined}>
                   {VIEW_ICONS[mode]} {t.views[mode]}
                 </button>
               ))}
             </div>
             {/* Mobile: abbreviated closed selector, full option names when opened */}
-              <div className="sm:hidden relative shrink-0 h-10 w-10 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
+              <div className="sm:hidden relative shrink-0 h-10 w-10 rounded-xl border flex items-center justify-center" style={{borderColor:safeAccent,backgroundColor:themeTint,color:safeAccent}}>
               <span aria-hidden="true" className="flex flex-col items-center justify-center text-[10px] leading-[13px] font-bold pointer-events-none"><span className="text-sm leading-4">{VIEW_ICONS[viewMode]}</span><span>{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()}⌄</span></span>
-              <select aria-label={ui('Calendar view')} value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{VIEW_ICONS[mode]} {t.views[mode]}</option>)}
-              </select>
+              <button type="button" aria-label={ui('Calendar view')} aria-expanded={showMobileViewPicker}
+                onClick={()=>setShowMobileViewPicker(v=>!v)} className="absolute inset-0 w-full h-full cursor-pointer" />
+              {showMobileViewPicker && <div className="absolute top-full right-0 mt-1 z-[70] w-40 rounded-xl border p-1 shadow-xl" style={{backgroundColor:'white',borderColor:safeAccent}}>
+                {(['month','fortnight','week','day','year'] as ViewMode[]).map(mode=><button type="button" key={mode} onClick={()=>{setViewMode(mode);setShowMobileViewPicker(false);}}
+                  className="block w-full text-left rounded-lg px-3 py-2 text-sm font-semibold" style={viewMode===mode?{backgroundColor:safeAccent,color:'white'}:{backgroundColor:themeTint,color:safeAccent}}>{VIEW_ICONS[mode]} {t.views[mode]}</button>)}
+              </div>}
             </div>
-            <button type="button" onClick={() => stepDate(1)} aria-label={ui('Next period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold">›</button>
+            <button type="button" onClick={() => stepDate(1)} aria-label={ui('Next period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg text-xl font-bold" style={{backgroundColor:themeTint,color:safeAccent}}>›</button>
           </div>
         </section>
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
@@ -1010,6 +1027,10 @@ export default function RosterCalendarPage() {
               entriesByDate={entriesByDate}
               stickyDates={stickyDates}
               calendarNotes={visibleStickyNotes.filter(n => n.show_on_calendar)}
+              hiddenNotes={visibleStickyNotes.filter(n => !n.show_on_calendar)}
+              onNoteHover={(notes,x,y)=>{if(typeof window!=='undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches)setNotePreview({notes,x,y});}}
+              onNoteLeave={()=>setNotePreview(null)}
+              onNoteTap={ymd=>{setNotePreview(null);setSelectedDate(ymd);setShowDayModal(true);}}
               ui={ui}
               weekdaysShort={t.weekdaysShort}
               isPaintMode={!!activeShiftType}
@@ -1062,9 +1083,9 @@ export default function RosterCalendarPage() {
                     style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                   >
                     <div>
-                      <p className="text-xs uppercase font-bold opacity-90">{personName(entry.profiles)}</p>
+                      <p className="text-xs uppercase font-bold opacity-90">{userIcon(entry.profiles?.avatar_icon)} {personName(entry.profiles)}</p>
                       <p className="font-bold text-sm">
-                        {entry.shift_types?.short_code} — {tr(entry.shift_types?.name)} {entry.stamp ? `[${entry.stamp}]` : ''}
+                        {entry.shift_types?.short_code} — {tr(entry.shift_types?.name)} {entry.stamp && <span className="inline-flex items-center gap-1 ml-1 rounded-md bg-white/25 px-1.5 py-0.5 text-xs"><span>{stampIcon(entry.stamp)}</span><span>{entry.stamp}</span></span>}
                       </p>
                       <p className="text-xs opacity-90">
                         {entry.shift_types?.start_time
@@ -1078,10 +1099,10 @@ export default function RosterCalendarPage() {
                     {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="ml-2 rounded-lg bg-white/25 px-2 py-1 text-xs">✎ {ui('Notes / stamp')}</button>}
                     {canEditUserRoster(entry.user_id) && (
                       <button
-                        onClick={() => handleRemoveEntry(entry.id)}
+                        onClick={() => handleRemoveEntry(entry.id)} title={t.removeBtn} aria-label={t.removeBtn}
                         className="text-xs bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-lg"
                       >
-                        {t.removeBtn}
+                        🗑️
                       </button>
                     )}
                   </div>
@@ -1170,7 +1191,7 @@ export default function RosterCalendarPage() {
               <input maxLength={60} value={profileChineseName} onChange={e => setProfileChineseName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
             <div className="space-y-1"><div className="text-sm font-medium">{ui('My colour')}</div><ColorStudio value={profileColor} onChange={setProfileColor} lang={lang} /></div>
-            <div className="rounded-lg border p-2 space-y-2"><label className="block text-sm font-semibold">{lang==='zh'?'界面主题颜色':lang==='ja'?'画面テーマ色':'Interface theme colour'}</label><div className="flex flex-wrap gap-2">{(['default','user','custom'] as const).map(mode=><label key={mode} className="flex gap-1 items-center text-xs"><input type="radio" checked={uiThemeMode===mode} onChange={()=>setUiThemeMode(mode)} />{mode==='default'?(lang==='zh'?'默认':lang==='ja'?'標準':'Default'):mode==='user'?(lang==='zh'?'用户颜色':lang==='ja'?'ユーザー色':'My colour'):(lang==='zh'?'自定义':lang==='ja'?'カスタム':'Custom')}</label>)}</div>{uiThemeMode==='custom'&&<input type="color" aria-label="Theme colour" value={uiThemeCustom} onChange={e=>setUiThemeCustom(e.target.value)} />}</div>
+            <div className="rounded-lg border p-2 space-y-2"><label className="block text-sm font-semibold">{lang==='zh'?'界面主题颜色':lang==='ja'?'画面テーマ色':'Interface theme colour'}</label><div className="flex flex-wrap gap-2">{(['default','user','custom'] as const).map(mode=><label key={mode} className="flex gap-1 items-center text-xs"><input type="radio" checked={uiThemeMode===mode} onChange={()=>setUiThemeMode(mode)} />{mode==='default'?(lang==='zh'?'默认':lang==='ja'?'標準':'Default'):mode==='user'?(lang==='zh'?'用户颜色':lang==='ja'?'ユーザー色':'My colour'):(lang==='zh'?'自定义':lang==='ja'?'カスタム':'Custom')}</label>)}</div>{uiThemeMode==='custom'&&<input type="color" aria-label="Theme colour" value={uiThemeCustom} onChange={e=>setUiThemeCustom(e.target.value)} />}<button type="button" onClick={()=>setShowProfileEditor(false)} className="rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{backgroundColor:safeAccent}}>{lang==='zh'?'应用主题并关闭':lang==='ja'?'テーマを適用して閉じる':'Apply theme and close'}</button><p className="text-[11px] text-slate-500">{lang==='zh'?'主题设置自动保存，无需保存个人资料。':lang==='ja'?'テーマ設定は自動保存されます。':'Theme changes save automatically, independently of profile changes.'}</p></div>
             <fieldset><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
               <FacePicker value={profileIcon} onChange={setProfileIcon} />
             </fieldset>
@@ -1184,6 +1205,18 @@ export default function RosterCalendarPage() {
           </form>
         </div>
       )}
+      {showMonthPicker && <div className="fixed inset-0 z-[80] bg-black/40 flex items-center justify-center p-4" onClick={()=>setShowMonthPicker(false)}>
+        <div role="dialog" aria-modal="true" aria-label={ui('Choose calendar month')} className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-4 shadow-xl" onClick={e=>e.stopPropagation()}>
+          <h3 className="font-bold" style={{color:safeAccent}}>{ui('Choose calendar month')}</h3>
+          <div className="flex items-center gap-2"><button type="button" onClick={()=>setPickYear(y=>y-1)} className="p-2 rounded-lg" style={{backgroundColor:themeTint}}>‹</button>
+          <input type="number" min="1900" max="2100" value={pickYear} onChange={e=>setPickYear(Number(e.target.value))} className="w-full border rounded-lg p-2 text-center" aria-label="Year" />
+          <button type="button" onClick={()=>setPickYear(y=>y+1)} className="p-2 rounded-lg" style={{backgroundColor:themeTint}}>›</button></div>
+          <div className="grid grid-cols-3 gap-2">{Array.from({length:12},(_,i)=><button type="button" key={i} onClick={()=>setPickMonth(i)} className="rounded-lg p-2 text-sm border" style={pickMonth===i?{backgroundColor:safeAccent,color:'white'}:{backgroundColor:themeTint}}>{new Date(2024,i,1).toLocaleDateString(t.locale,{month:'short'})}</button>)}</div>
+          <div className="flex justify-end gap-2"><button type="button" onClick={()=>setShowMonthPicker(false)} className="border rounded-lg px-4 py-2">{ui('Cancel')}</button><button type="button" className="rounded-lg px-4 py-2 text-white" style={{backgroundColor:safeAccent}} onClick={()=>{if(pickYear<1900||pickYear>2100)return;const d=new Date(pickYear,pickMonth,1);setCursorDate(d);if(viewMode==='day')setSelectedDate(toYMD(d));setShowMonthPicker(false);}}>{ui('Save')}</button></div>
+        </div></div>}
+      {notePreview && <div className="fixed z-[90] pointer-events-none w-64 max-h-64 overflow-auto rounded-xl border border-amber-300 bg-amber-100 text-amber-950 shadow-2xl p-3 text-xs" style={{left:Math.max(8,Math.min(notePreview.x+12,(typeof window!=='undefined'?window.innerWidth:400)-272)),top:Math.max(8,Math.min(notePreview.y+12,(typeof window!=='undefined'?window.innerHeight:600)-275))}}>
+        {notePreview.notes.map(n=><div key={n.id} className="border-b border-amber-300/60 last:border-0 py-1"><b>{userIcon(n.profiles?.avatar_icon)} {personName(n.profiles)}</b><p className="whitespace-pre-wrap break-words">{n.content}</p></div>)}
+      </div>}
       {showPeopleFilter && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4" onClick={() => setShowPeopleFilter(false)}>
           <div role="dialog" aria-modal="true" aria-label={ui('Visible rosters')} onClick={e => e.stopPropagation()}
@@ -1199,7 +1232,7 @@ export default function RosterCalendarPage() {
                 return <button type="button" key={p.id} aria-pressed={active} onClick={() => toggleUserVisibility(p.id)}
                   className={`min-h-12 px-2 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 ${active ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
                   <span className="h-3 w-3 rounded-full shrink-0" style={{backgroundColor:p.color}} />
-                  <span className="truncate flex-1">{p.avatar_icon || '👤'} {personName(p)}</span>
+                  <span className="truncate flex-1">{userIcon(p.avatar_icon)} {personName(p)}</span>
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${onlineUserIds.includes(p.id) ? 'bg-emerald-500' : 'bg-slate-300'}`}
                     title={ui(onlineUserIds.includes(p.id) ? 'Online' : 'Offline')} aria-label={ui(onlineUserIds.includes(p.id) ? 'Online' : 'Offline')} />
                   <span>{active ? '✓' : '○'}</span>
@@ -1296,7 +1329,8 @@ export default function RosterCalendarPage() {
                 >
                   <div>
                     <div className="font-bold">
-                      {personName(entry.profiles)}: {entry.shift_types?.short_code}
+                      {userIcon(entry.profiles?.avatar_icon)} {personName(entry.profiles)}: {entry.shift_types?.short_code}
+                      {entry.stamp && <span className="inline-flex items-center gap-1 ml-2 rounded-md bg-white/25 px-1.5 py-0.5 text-[11px]" title={entry.stamp}><span>{stampIcon(entry.stamp)}</span><span>{entry.stamp}</span></span>}
                     </div>
                     <div className="opacity-95">{tr(entry.shift_types?.name)}</div>
                     <div className="opacity-90 text-[11px]">
@@ -1308,10 +1342,10 @@ export default function RosterCalendarPage() {
                   </div>
                   {canEditUserRoster(entry.user_id) && (
                     <button
-                      onClick={e => { e.stopPropagation(); void handleRemoveEntry(entry.id); }}
+                      onClick={e => { e.stopPropagation(); void handleRemoveEntry(entry.id); }} title={t.removeBtn} aria-label={t.removeBtn}
                       className="bg-black/25 hover:bg-black/40 px-2.5 py-1 rounded-lg text-xs"
                     >
-                      {t.removeBtn}
+                      🗑️
                     </button>
                   )}
                 </div>
@@ -1320,10 +1354,11 @@ export default function RosterCalendarPage() {
 
             <section className="border-t pt-3 space-y-2">
               <div className="flex justify-between items-center gap-2"><h3 className="text-sm font-bold">📝 {ui('Date sticky notes')}</h3>
-                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={showOthersNotes} onChange={e => setShowOthersNotes(e.target.checked)} /> {ui('Show others')}</label></div>
+                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={showOthersNotes} onChange={e => { setShowOthersNotes(e.target.checked); if (me?.id) localStorage.setItem('roster_show_others_notes_' + me.id, String(e.target.checked)); }} /> {ui('Show others')}</label></div>
+              {stickyLoadError && <p role="alert" className="text-xs text-red-700">{stickyLoadError}</p>}
               {visibleStickyNotes.filter(n => n.note_date === selectedDate).map(n => (
-                <div key={n.id} className="rounded-xl bg-amber-50 border border-amber-200 p-2 text-xs">
-                  <div className="flex justify-between gap-2"><span className="font-semibold">{n.profiles?.avatar_icon || '👤'} {tr(n.profiles?.display_name) || ui('User')} · {n.is_public ? '👁 ' + ui('Shared') : '🔒 ' + ui('Private')}</span>
+                <div key={n.id} className="rounded-xl border p-3 text-xs shadow-sm" style={{backgroundColor:themeTint,borderColor:safeAccent}}>
+                  <div className="flex justify-between gap-2"><span className="font-semibold">{userIcon(n.profiles?.avatar_icon)} {tr(n.profiles?.display_name) || ui('User')} · {n.is_public ? '👁 ' + ui('Shared') : '🔒 ' + ui('Private')}</span>
                   {(n.user_id === me.id || me.can_manage_users) && <span className="flex gap-2"><button type="button" onClick={() => startStickyEdit(n)}>✎ {ui('Edit')}</button><button type="button" onClick={() => deleteSticky(n.id)}>🗑 {ui('Delete')}</button></span>}</div>
                   <p className="whitespace-pre-wrap break-words mt-1">{n.content}</p>
                 </div>
@@ -1489,7 +1524,7 @@ export default function RosterCalendarPage() {
                     style={{ backgroundColor: st.color }}
                   >
                     <span>
-                      [{personName(owner)}] {st.short_code} - {tr(st.name)} (
+                      {userIcon(owner?.avatar_icon)} [{personName(owner)}] {st.short_code} - {tr(st.name)} (
                       {st.start_time
                         ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
                         : t.allDayText}
@@ -1563,7 +1598,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
                 className={`relative flex-1 min-h-[20px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
-                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-30 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full">{entry.profiles?.avatar_icon || '👤'}</span>
+                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-30 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full">{singleAvatar(entry.profiles?.avatar_icon)}</span>
                 {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
                 <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
                   {entry.shift_types?.short_code}
@@ -1583,6 +1618,10 @@ function MonthGrid({
   entriesByDate,
   stickyDates,
   calendarNotes,
+  hiddenNotes,
+  onNoteHover,
+  onNoteLeave,
+  onNoteTap,
   ui,
   weekdaysShort,
   isPaintMode,
@@ -1599,6 +1638,10 @@ function MonthGrid({
   entriesByDate: Record<string, RosterEntry[]>;
   stickyDates: Set<string>;
   calendarNotes: StickyNote[];
+  hiddenNotes: StickyNote[];
+  onNoteHover: (notes:StickyNote[],x:number,y:number)=>void;
+  onNoteLeave: ()=>void;
+  onNoteTap: (ymd:string)=>void;
   ui: (label: string) => string;
   weekdaysShort: string[];
   isPaintMode: boolean;
@@ -1686,7 +1729,8 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
 
-              {stickyDates.has(cell.ymd) && !calendarNotes.some(n => n.note_date === cell.ymd) && <span aria-label={ui('Date has sticky notes')} title={ui('Sticky notes')} className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
+              {hiddenNotes.some(n=>n.note_date===cell.ymd) && <span onMouseEnter={e=>onNoteHover(hiddenNotes.filter(n=>n.note_date===cell.ymd),e.clientX,e.clientY)} onMouseMove={e=>onNoteHover(hiddenNotes.filter(n=>n.note_date===cell.ymd),e.clientX,e.clientY)} onMouseLeave={onNoteLeave} onClick={e=>{if(typeof window!=='undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches){e.stopPropagation();onNoteTap(cell.ymd);}}} aria-label={ui('Date has sticky notes')} title={ui('Sticky notes')} className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl cursor-help">📝</span>}
+              {(hasShifts || calendarNotes.some(n => n.note_date === cell.ymd)) && <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-md bg-slate-50/80" style={{boxShadow:'inset 0 0 0 1px rgba(100,116,139,.12)'}}>
               {hasShifts && (
                 <DayShiftBands
                   entries={dayEntries}
@@ -1700,11 +1744,12 @@ function MonthGrid({
                 />
               )}
               {calendarNotes.some(n => n.note_date === cell.ymd) && (
-                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden rounded-sm bg-amber-50 text-amber-950 text-[9px] sm:text-[11px] leading-[1.1] px-0 py-0`}
+                <div className={`${calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' ').length > 55 ? 'flex-1 min-h-0' : 'shrink-0 max-h-[45%]'} overflow-hidden border-t border-amber-200/70 bg-amber-50/90 text-amber-950 text-[9px] sm:text-[11px] leading-[1.15] px-0.5 py-0`}
                   title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
-                  <div className="whitespace-normal break-words [overflow-wrap:anywhere]">{calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content.replace(/\s*\n+\s*/g, ' ').replace(/\s+/g, ' ').trim()).join(' · ')}</div>
+                  <div className="whitespace-normal [word-break:break-all] [overflow-wrap:anywhere] text-left w-full">{calendarNotes.filter(n => n.note_date === cell.ymd).map((n,i) => <span key={n.id} className="inline">{i > 0 ? ' · ' : ''}<span aria-label={ui('Sticky notes')} className="inline text-[9px] leading-none">📝</span>{n.content.replace(/\s+/g, ' ').trim()}</span>)}</div>
                 </div>
               )}
+              </div>}
             </div>
           );
         })}
