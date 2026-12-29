@@ -51,9 +51,9 @@ function blend(hex:string,other:string,t:number){const a=hexToRgb(hex),b=hexToRg
 export function FacePicker({value,onChange}:{value:string;onChange:(v:string)=>void}){
  const [group,setGroup]=useState('People');
  return <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 p-2 space-y-2 bg-slate-50">
-  <div className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto overscroll-x-contain pb-1" role="tablist" aria-label="Avatar categories">{Object.keys(AVATAR_GROUPS).map(g=><button type="button" key={g} role="tab" aria-selected={group===g} onClick={()=>setGroup(g)} className={`rounded-lg border px-2 py-1.5 text-xs whitespace-nowrap ${group===g?'bg-blue-100 border-blue-600':'bg-white'}`}>{g}</button>)}</div>
-  <div role="group" aria-label={group+' avatars'} className="grid w-full min-w-0 max-w-full grid-cols-5 min-[380px]:grid-cols-6 sm:grid-cols-8 md:grid-cols-9 gap-1 max-h-44 overflow-y-auto overflow-x-hidden">
-   {AVATAR_GROUPS[group].map((icon,i)=><button type="button" key={i} title={icon} aria-label={'Choose '+icon} aria-pressed={singleAvatar(value)===icon} onClick={()=>onChange(icon)} className={`min-w-0 w-full aspect-square max-h-10 rounded-full text-lg sm:text-xl flex items-center justify-center border ${singleAvatar(value)===icon?'bg-blue-100 border-blue-600 ring-2 ring-blue-200':'bg-white border-slate-200'}`}>{icon}</button>)}
+  <div className="grid w-full min-w-0 max-w-full grid-cols-3 gap-1 pb-1" role="tablist" aria-label="Avatar categories">{Object.keys(AVATAR_GROUPS).map(g=><button type="button" key={g} role="tab" aria-selected={group===g} onClick={()=>setGroup(g)} className={`rounded-lg border px-2 py-1.5 min-w-0 truncate text-[11px] ${group===g?'bg-blue-100 border-blue-600':'bg-white'}`}>{g}</button>)}</div>
+  <div role="group" aria-label={group+' avatars'} className="grid w-full min-w-0 max-w-full grid-cols-4 min-[360px]:grid-cols-5 sm:grid-cols-8 md:grid-cols-9 gap-1 max-h-44 overflow-y-auto overflow-x-hidden">
+   {AVATAR_GROUPS[group].map((icon,i)=><button type="button" key={i} title={icon} aria-label={'Choose '+icon} aria-pressed={singleAvatar(value)===icon} onClick={()=>onChange(icon)} className={`min-w-0 w-full aspect-square max-h-10 overflow-hidden rounded-full text-base sm:text-xl flex items-center justify-center border ${singleAvatar(value)===icon?'bg-blue-100 border-blue-600 ring-2 ring-blue-200':'bg-white border-slate-200'}`}>{icon}</button>)}
   </div>
  </div>;
 }
