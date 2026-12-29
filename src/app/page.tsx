@@ -916,9 +916,7 @@ export default function RosterCalendarPage() {
                 </button>
               ))}
             </div>
-            {/* Mobile: compact selected value, full labels in native option list */}
-            <div className="sm:hidden relative ml-auto shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
-              <span aria-hidden="true" className="text-sm font-bold text-slate-800 pointer-events-none">{viewMode.charAt(0).toUpperCase()}<span className="text-[9px] ml-0.5">▾</span></span>
+            {/* Mobile: abbreviated closed selector, full option names when opened */}
               <div className="sm:hidden relative ml-auto shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
               <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
               <select aria-label="Calendar view" value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
