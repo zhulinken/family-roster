@@ -38,7 +38,7 @@ type RosterEntry = {
   profiles?: Profile;
 };
 
-type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; profiles?: Profile };
+type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; show_on_calendar?: boolean; profiles?: Profile };
 type ViewMode = 'month' | 'fortnight' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
@@ -241,6 +241,7 @@ export default function RosterCalendarPage() {
   const [showOthersNotes, setShowOthersNotes] = useState(true);
   const [stickyDraft, setStickyDraft] = useState('');
   const [stickyPublic, setStickyPublic] = useState(true);
+  const [stickyOnCalendar, setStickyOnCalendar] = useState(false);
   const [editingStickyId, setEditingStickyId] = useState<string | null>(null);
   const [editingShift, setEditingShift] = useState<RosterEntry | null>(null);
   const [shiftNoteDraft, setShiftNoteDraft] = useState('');
@@ -673,11 +674,11 @@ export default function RosterCalendarPage() {
     setEditingShift(null); await loadAll(false);
   };
   const startStickyEdit = (note?: StickyNote) => {
-    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setNoteError('');
+    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setStickyOnCalendar(note?.show_on_calendar ?? false); setNoteError('');
   };
   const saveSticky = async () => {
     if (!me || !stickyDraft.trim()) { setNoteError('Enter a note first.'); return; }
-    const payload = { content: stickyDraft.trim(), is_public: stickyPublic };
+    const payload = { content: stickyDraft.trim(), is_public: stickyPublic, show_on_calendar: stickyOnCalendar };
     const result = editingStickyId
       ? await supabase.from('date_sticky_notes').update(payload).eq('id', editingStickyId).eq('user_id', me.id)
       : await supabase.from('date_sticky_notes').insert({ ...payload, note_date: selectedDate, user_id: me.id });
@@ -850,7 +851,7 @@ export default function RosterCalendarPage() {
             <button type="button" onClick={() => setShowPeopleFilter(true)}
               aria-label="Choose whose roster is visible"
               className="sm:hidden h-10 min-w-0 flex-1 rounded-xl border border-blue-200 bg-blue-50 px-2 text-xs font-bold text-blue-800 truncate">
-              👥 {t.showAllBtn} · {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
+              👥 {visibleProfiles.filter(p => visibleUserIds.includes(p.id)).length}/{visibleProfiles.length} · 🟢 {onlineUserIds.filter(id => id !== me?.id).length} ▾
             </button>
             <div className="hidden sm:flex items-center gap-1 max-w-[38vw] overflow-x-auto">
               <button type="button" onClick={() => updateVisibleUsers(visibleProfiles.map(p => p.id))}
@@ -897,12 +898,12 @@ export default function RosterCalendarPage() {
       </header>
       <main className="flex-1 flex flex-col min-h-0 max-w-none w-full mx-auto px-0 sm:px-1 py-0.5 gap-0.5">
         <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">‹</button>
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0 w-full">
+            <div className="flex items-center gap-1 min-w-0 flex-1">
+              <button type="button" onClick={() => stepDate(-1)} aria-label="Previous period" className="h-9 w-6 sm:w-9 shrink-0 rounded-lg bg-slate-100 text-lg font-bold">‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
-                className="h-10 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
-              <span className="text-xl sm:text-2xl font-extrabold text-blue-800 truncate">
+                className="h-9 px-1.5 sm:px-3 shrink-0 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
+              <span className="min-w-0 flex-1 text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold text-blue-800 whitespace-normal break-normal">
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
                   ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
                   : cursorDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
@@ -917,13 +918,13 @@ export default function RosterCalendarPage() {
               ))}
             </div>
             {/* Mobile: abbreviated closed selector, full option names when opened */}
-              <div className="sm:hidden relative ml-auto shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
+              <div className="sm:hidden relative shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
               <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
               <select aria-label="Calendar view" value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                 {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
               </select>
             </div>
-            <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">›</button>
+            <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-9 w-6 sm:w-9 shrink-0 rounded-lg bg-slate-100 text-lg font-bold">›</button>
           </div>
         </section>
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
@@ -944,6 +945,7 @@ export default function RosterCalendarPage() {
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               stickyDates={stickyDates}
+              calendarNotes={visibleStickyNotes.filter(n => n.show_on_calendar)}
               weekdaysShort={t.weekdaysShort}
               isPaintMode={!!activeShiftType}
               isDeleteMode={isDeleteMode}
@@ -1257,6 +1259,7 @@ export default function RosterCalendarPage() {
               ))}
               <textarea maxLength={2000} value={stickyDraft} onChange={e => setStickyDraft(e.target.value)} placeholder="Write a sticky note for this date..." className="w-full rounded-lg border p-2 text-sm" rows={2} />
               <div className="flex flex-wrap gap-2 items-center"><label className="text-xs"><input type="checkbox" checked={stickyPublic} onChange={e => setStickyPublic(e.target.checked)} /> Visible to others</label>
+                 <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={stickyOnCalendar} onChange={e => setStickyOnCalendar(e.target.checked)} /> Show on calendar</label>
                 <button type="button" onClick={saveSticky} className="bg-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">{editingStickyId ? 'Update note' : '+ Add note'}</button>
                 {editingStickyId && <button type="button" onClick={() => startStickyEdit()} className="text-xs underline">Cancel edit</button>}</div>
               {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
@@ -1477,7 +1480,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
   // Keep all shifts full-width for readable codes, but group by owner.
   // Owner icons distinguish shifts; the shift-type colour remains unchanged.
   return (
-    <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+    <div className="flex-1 min-h-[18px] w-full flex flex-col overflow-hidden">
       {groups.map((group, groupIndex) => (
         <div key={group.userId}
           className={`min-h-0 flex flex-col ${groupIndex > 0 ? 'border-t-[3px] border-white' : ''}`}
@@ -1493,8 +1496,8 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
                 onMouseLeave={onLeaveShift}
                 title={`${ownerName}: ${entry.shift_types?.short_code || ''}`}
                 style={{ backgroundColor: entry.shift_types?.color || '#3b82f6' }}
-                className={`relative flex-1 min-h-0 flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
-                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-10 text-[11px] sm:text-sm leading-none bg-white/90 rounded-bl px-0.5">{entry.profiles?.avatar_icon || '👤'}</span>
+                className={`relative flex-1 min-h-[16px] flex items-center justify-center px-1 ${compact ? 'text-[10px] sm:text-xs' : 'text-xs'} text-white font-bold leading-tight ${shiftIndex > 0 ? 'border-t border-white/40' : ''} ${deletable ? 'cursor-pointer ring-2 ring-inset ring-red-200 active:brightness-75' : 'hover:brightness-110'}`}>
+                <span title={ownerName} aria-label={`Shift belongs to ${ownerName}`} className="absolute top-0 right-0 z-30 h-5 w-5 flex items-center justify-center text-[11px] sm:text-sm leading-none bg-white/90 rounded-full">{entry.profiles?.avatar_icon || '👤'}</span>
                 {entry.stamp && <span title={entry.stamp} className="absolute bottom-0 left-0 z-10 rounded-tr bg-white/90 text-slate-900 text-[8px] sm:text-[10px] font-bold px-0.5">{entry.stamp}</span>}
                 <span className="block w-full text-center whitespace-nowrap overflow-hidden text-clip drop-shadow-sm pt-1 sm:pt-0" style={{ fontSize: 'clamp(7px, 1.45vw, 13px)', letterSpacing: '-0.025em' }}>
                   {tr(entry.shift_types?.short_code)}
@@ -1513,6 +1516,7 @@ function MonthGrid({
   selectedDate,
   entriesByDate,
   stickyDates,
+  calendarNotes,
   weekdaysShort,
   isPaintMode,
   isDeleteMode,
@@ -1527,6 +1531,7 @@ function MonthGrid({
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   stickyDates: Set<string>;
+  calendarNotes: StickyNote[];
   weekdaysShort: string[];
   isPaintMode: boolean;
   isDeleteMode: boolean;
@@ -1613,7 +1618,7 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
 
-              {stickyDates.has(cell.ymd) && <span aria-label="Date has sticky notes" title="Sticky notes" className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
+              {stickyDates.has(cell.ymd) && !calendarNotes.some(n => n.note_date === cell.ymd) && <span aria-label="Date has sticky notes" title="Sticky notes" className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl">📝</span>}
               {hasShifts && (
                 <DayShiftBands
                   entries={dayEntries}
@@ -1625,6 +1630,12 @@ function MonthGrid({
                   onLeaveShift={onLeaveShift}
                   compact
                 />
+              )}
+              {calendarNotes.some(n => n.note_date === cell.ymd) && (
+                <div className="shrink-0 min-h-[19px] max-h-[45%] overflow-hidden bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-tight px-1 py-0.5"
+                  title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
+                  <div className="line-clamp-5 whitespace-pre-line break-words">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' · ')}</div>
+                </div>
               )}
             </div>
           );
