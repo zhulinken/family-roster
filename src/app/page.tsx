@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS } from '@/components/RosterDesign';
 import { supabase } from '@/lib/supabase';
 
 type Profile = {
@@ -384,7 +385,6 @@ export default function RosterCalendarPage() {
     [dynamicDict, lang]
   );
 
-  // Personal names are identifiers, never machine-translate them.
   const personName = (profile?: Profile | null) => profile ? (lang === 'zh' && profile.display_name_zh ? profile.display_name_zh : profile.display_name) : '';
   useEffect(() => {
     const allTexts = new Set<string>();
@@ -743,9 +743,7 @@ export default function RosterCalendarPage() {
   };
   const deleteSticky = async (id: string) => {
     if (!me) return;
-    const ownerId = stickyNotes.find(n => n.id === id)?.user_id;
-    if (!ownerId || (ownerId !== me.id && !me.can_manage_users)) return;
-    const { error } = await supabase.from('date_sticky_notes').delete().eq('id', id).eq('user_id', ownerId);
+    const { error } = await supabase.from('date_sticky_notes').delete().eq('id', id).eq('user_id', me.can_manage_users ? (stickyNotes.find(n => n.id === id)?.user_id || me.id) : me.id);
     if (error) { setNoteError(error.message); return; }
     startStickyEdit(); await loadAll(false);
   };
@@ -860,7 +858,6 @@ export default function RosterCalendarPage() {
     if (!me || profileBusy) return;
     const name = profileName.trim();
     if (!name || name.length > 60) { setProfileMessage('Name must be 1–60 characters.'); return; }
-    if (profileChineseName.trim().length > 60) { setProfileMessage('Chinese name must be 60 characters or fewer.'); return; }
     if (newPassword && (newPassword.length < 8 || newPassword !== confirmPassword)) {
       setProfileMessage('Password must be at least 8 characters and match confirmation.'); return;
     }
@@ -871,8 +868,8 @@ export default function RosterCalendarPage() {
         p_display_name: name, p_color: profileColor, p_avatar_icon: profileIcon,
       });
       if (error) throw error;
-      const { error: chineseNameError } = await supabase.rpc('set_my_chinese_display_name', { p_name: profileChineseName.trim() || null });
-      if (chineseNameError) throw chineseNameError;
+      const { error: chineseError } = await supabase.rpc('set_my_chinese_display_name', { p_name: profileChineseName.trim() || null });
+      if (chineseError) throw chineseError;
       await loadAll(false);
       if (newPassword) {
         const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
@@ -904,7 +901,7 @@ export default function RosterCalendarPage() {
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.2.0</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{me.avatar_icon || "👤"} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● Live' : '○ Syncing'}</span></p>
               </div>
             </div>
@@ -962,7 +959,7 @@ export default function RosterCalendarPage() {
         <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0 w-full">
             <div className="flex items-center gap-1 min-w-0 flex-1">
-              <button type="button" onClick={() => stepDate(-1)} aria-label={ui('Previous period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold active:bg-slate-200">‹</button>
+              <button type="button" onClick={() => stepDate(-1)} aria-label={ui('Previous period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold">‹</button>
               <button type="button" onClick={() => { const now = new Date(); setCursorDate(now); setSelectedDate(toYMD(now)); }}
                 className="h-9 px-1.5 sm:px-3 shrink-0 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 text-xs font-bold">⌖ {t.todayBtn}</button>
               <span className="min-w-0 flex-1 text-center text-[clamp(13px,4.1vw,24px)] sm:text-2xl leading-tight font-extrabold text-blue-800 whitespace-normal break-normal">
@@ -975,18 +972,18 @@ export default function RosterCalendarPage() {
               {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
                 <button type="button" key={mode} onClick={() => setViewMode(mode)}
                   className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow text-blue-700' : 'text-slate-600'}`}>
-                  {t.views[mode]}
+                  {VIEW_ICONS[mode]} {t.views[mode]}
                 </button>
               ))}
             </div>
             {/* Mobile: abbreviated closed selector, full option names when opened */}
               <div className="sm:hidden relative shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
-              <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
+              <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{VIEW_ICONS[viewMode]} {viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
               <select aria-label={ui('Calendar view')} value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
+                {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{VIEW_ICONS[mode]} {t.views[mode]}</option>)}
               </select>
             </div>
-            <button type="button" onClick={() => stepDate(1)} aria-label={ui('Next period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold active:bg-slate-200">›</button>
+            <button type="button" onClick={() => stepDate(1)} aria-label={ui('Next period')} className="h-10 w-9 sm:w-10 shrink-0 rounded-lg bg-slate-100 text-xl font-bold">›</button>
           </div>
         </section>
         {/* Full-Height Calendar Container Filling All Remaining Screen Space */}
@@ -1144,9 +1141,11 @@ export default function RosterCalendarPage() {
           <div role="dialog" aria-modal="true" aria-label={ui('Edit shift details')} className="w-full max-w-sm bg-white rounded-2xl p-4 space-y-3" onClick={e => e.stopPropagation()}>
             <h2 className="font-bold">✎ {ui('Shift notes and stamp')}</h2>
             <p className="text-sm">{editingShift.profiles?.avatar_icon || '👤'} {editingShift.profiles?.display_name} · {editingShift.shift_date} · {editingShift.shift_types?.short_code}</p>
-            <label className="block text-sm">{ui('Stamp')}
-              <select value={shiftStampDraft} onChange={e => setShiftStampDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1"><option value="">{ui('None')}</option><option value="TL">TL</option><option value="Extra">Extra</option><option value="Casual">Casual</option></select>
-            </label>
+            <fieldset className="space-y-2"><legend className="text-sm font-semibold">🏷️ {ui('Stamp')}</legend>
+              <div role="group" aria-label="Shift stamp" className="grid grid-cols-4 gap-2">
+                {STAMP_OPTIONS.map(option => <button type="button" key={option.value} aria-pressed={shiftStampDraft === option.value} onClick={() => setShiftStampDraft(option.value)} className={`rounded-xl border p-2 flex flex-col items-center gap-1 text-xs ${shiftStampDraft === option.value ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-100 text-blue-900' : 'border-slate-200 bg-white text-slate-700'}`}><span className="text-2xl">{option.icon}</span><span className="font-semibold">{option.value || ui('None')}</span></button>)}
+              </div>
+            </fieldset>
             <label className="block text-sm">{ui('Shift note')}
               <textarea value={shiftNoteDraft} maxLength={2000} onChange={e => setShiftNoteDraft(e.target.value)} className="block w-full border rounded-lg p-2 mt-1" rows={4} placeholder={ui('Optional note...')} />
             </label>
@@ -1162,16 +1161,12 @@ export default function RosterCalendarPage() {
             <label className="block text-sm font-medium">{ui('Display name')}
               <input required maxLength={60} value={profileName} onChange={e => setProfileName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
-            <label className="block text-sm font-medium">{lang === 'zh' ? '中文显示名称（可选）' : lang === 'ja' ? '中国語の表示名（任意）' : 'Chinese display name (optional)'}
-              <input maxLength={60} value={profileChineseName} onChange={e => setProfileChineseName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" placeholder="例如：小明" />
+            <label className="block text-sm font-medium">Chinese display name (中文名称)
+              <input maxLength={60} value={profileChineseName} onChange={e => setProfileChineseName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
             </label>
-            <label className="flex items-center gap-3 text-sm font-medium">{ui('My colour')}
-              <input type="color" value={profileColor} onChange={e => setProfileColor(e.target.value)} className="h-10 w-14" />
-            </label>
+            <div className="space-y-1"><div className="text-sm font-medium">{ui('My colour')}</div><ColorStudio value={profileColor} onChange={setProfileColor} /></div>
             <fieldset><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
-              <div className="flex flex-wrap gap-2">{['👤','👨🏻','👩🏻','👵🏻','👴🏻','👵🏼','👴🏼','👶🏻','🧒🏻','👦🏻','👧🏻','😊','😎','🦊','🐱','🐼','🐨','🦋','🌻','⭐','🌈','❤️','🚀','☕','🎨','🏥'].map(icon => (
-                <button type="button" key={icon} aria-label={`Choose ${({'👨🏻':'Male','👩🏻':'Female','👵🏻':'Grandma','👴🏻':'Grandpa','👵🏼':'Grandma-in-law','👴🏼':'Grandpa-in-law','👶🏻':'Baby','🧒🏻':'Child','👦🏻':'Boy','👧🏻':'Girl'} as Record<string,string>)[icon] || icon}`} aria-pressed={profileIcon === icon} onClick={() => setProfileIcon(icon)} className={`h-11 w-11 rounded-xl text-2xl border ${profileIcon === icon ? 'border-blue-600 ring-2 ring-blue-200 bg-blue-50' : 'border-slate-200'}`}>{icon}</button>
-              ))}</div>
+              <FacePicker value={profileIcon} onChange={setProfileIcon} />
             </fieldset>
             <div className="border-t pt-3 space-y-2"><p className="font-semibold text-sm">{ui('Change password (optional)')}</p>
               <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder={ui('New password (8+ characters)')} className="w-full border rounded-lg p-2 text-sm" />
@@ -1322,7 +1317,7 @@ export default function RosterCalendarPage() {
                 <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={showOthersNotes} onChange={e => setShowOthersNotes(e.target.checked)} /> {ui('Show others')}</label></div>
               {visibleStickyNotes.filter(n => n.note_date === selectedDate).map(n => (
                 <div key={n.id} className="rounded-xl bg-amber-50 border border-amber-200 p-2 text-xs">
-                  <div className="flex justify-between gap-2"><span className="font-semibold">{n.profiles?.avatar_icon || '👤'} {personName(n.profiles) || ui('User')} · {n.is_public ? '👁 ' + ui('Shared') : '🔒 ' + ui('Private')}</span>
+                  <div className="flex justify-between gap-2"><span className="font-semibold">{n.profiles?.avatar_icon || '👤'} {tr(n.profiles?.display_name) || ui('User')} · {n.is_public ? '👁 ' + ui('Shared') : '🔒 ' + ui('Private')}</span>
                   {(n.user_id === me.id || me.can_manage_users) && <span className="flex gap-2"><button type="button" onClick={() => startStickyEdit(n)}>✎ {ui('Edit')}</button><button type="button" onClick={() => deleteSticky(n.id)}>🗑 {ui('Delete')}</button></span>}</div>
                   <p className="whitespace-pre-wrap break-words mt-1">{n.content}</p>
                 </div>
@@ -1440,14 +1435,9 @@ export default function RosterCalendarPage() {
                 />
               </div>
 
-              <div>
+              <div className="col-span-2 sm:col-span-6">
                 <label className="block text-[11px] text-slate-500 mb-0.5">{t.colorLabel}</label>
-                <input
-                  type="color"
-                  value={typeColor}
-                  onChange={(e) => setTypeColor(e.target.value)}
-                  className="w-full h-8 border rounded-lg cursor-pointer"
-                />
+                <ColorStudio value={typeColor} onChange={setTypeColor} />
               </div>
 
               <button type="submit" className="bg-blue-600 text-white py-1.5 px-3 rounded-lg text-xs font-medium">
@@ -1493,7 +1483,7 @@ export default function RosterCalendarPage() {
                     style={{ backgroundColor: st.color }}
                   >
                     <span>
-                      [{owner?.display_name}] {st.short_code} - {tr(st.name)} (
+                      [{tr(owner?.display_name)}] {st.short_code} - {tr(st.name)} (
                       {st.start_time
                         ? `${formatTime(st.start_time, t.allDayText)}-${formatTime(st.end_time, t.allDayText)}`
                         : t.allDayText}
@@ -1557,7 +1547,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
           style={{ flex: group.shifts.length }}>
           {group.shifts.map((entry, shiftIndex) => {
             const deletable = isDeleteMode && canEditUserRoster(entry.user_id);
-            const ownerName = entry.profiles?.display_name || '';
+            const ownerName = tr(entry.profiles?.display_name) || '';
             return (
               <div key={entry.id}
                 onClick={ev => onDeleteEntry(ev, entry)}
