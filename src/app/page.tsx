@@ -38,7 +38,7 @@ type RosterEntry = {
   profiles?: Profile;
 };
 
-type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; show_on_calendar?: boolean; profiles?: Profile };
+type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; profiles?: Profile };
 type ViewMode = 'month' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
@@ -241,7 +241,6 @@ export default function RosterCalendarPage() {
   const [showOthersNotes, setShowOthersNotes] = useState(true);
   const [stickyDraft, setStickyDraft] = useState('');
   const [stickyPublic, setStickyPublic] = useState(true);
-  const [stickyOnCalendar, setStickyOnCalendar] = useState(false);
   const [editingStickyId, setEditingStickyId] = useState<string | null>(null);
   const [editingShift, setEditingShift] = useState<RosterEntry | null>(null);
   const [shiftNoteDraft, setShiftNoteDraft] = useState('');
@@ -674,11 +673,11 @@ export default function RosterCalendarPage() {
     setEditingShift(null); await loadAll(false);
   };
   const startStickyEdit = (note?: StickyNote) => {
-    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setStickyOnCalendar(note?.show_on_calendar ?? false); setNoteError('');
+    setEditingStickyId(note?.id || null); setStickyDraft(note?.content || ''); setStickyPublic(note?.is_public ?? true); setNoteError('');
   };
   const saveSticky = async () => {
     if (!me || !stickyDraft.trim()) { setNoteError('Enter a note first.'); return; }
-    const payload = { content: stickyDraft.trim(), is_public: stickyPublic, show_on_calendar: stickyOnCalendar };
+    const payload = { content: stickyDraft.trim(), is_public: stickyPublic };
     const result = editingStickyId
       ? await supabase.from('date_sticky_notes').update(payload).eq('id', editingStickyId).eq('user_id', me.id)
       : await supabase.from('date_sticky_notes').insert({ ...payload, note_date: selectedDate, user_id: me.id });
@@ -940,7 +939,6 @@ export default function RosterCalendarPage() {
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               stickyDates={stickyDates}
-              calendarNotes={visibleStickyNotes.filter(n => n.show_on_calendar)}
               weekdaysShort={t.weekdaysShort}
               isPaintMode={!!activeShiftType}
               isDeleteMode={isDeleteMode}
@@ -1252,7 +1250,6 @@ export default function RosterCalendarPage() {
               ))}
               <textarea maxLength={2000} value={stickyDraft} onChange={e => setStickyDraft(e.target.value)} placeholder="Write a sticky note for this date..." className="w-full rounded-lg border p-2 text-sm" rows={2} />
               <div className="flex flex-wrap gap-2 items-center"><label className="text-xs"><input type="checkbox" checked={stickyPublic} onChange={e => setStickyPublic(e.target.checked)} /> Visible to others</label>
-                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={stickyOnCalendar} onChange={e => setStickyOnCalendar(e.target.checked)} /> {ui("Show on calendar", "在日历显示", "カレンダーに表示")}</label>
                 <button type="button" onClick={saveSticky} className="bg-amber-400 rounded-lg px-3 py-1.5 text-xs font-bold">{editingStickyId ? 'Update note' : '+ Add note'}</button>
                 {editingStickyId && <button type="button" onClick={() => startStickyEdit()} className="text-xs underline">Cancel edit</button>}</div>
               {noteError && <p role="alert" className="text-xs text-red-700">{noteError}</p>}
@@ -1509,7 +1506,6 @@ function MonthGrid({
   selectedDate,
   entriesByDate,
   stickyDates,
-  calendarNotes,
   weekdaysShort,
   isPaintMode,
   isDeleteMode,
@@ -1524,7 +1520,6 @@ function MonthGrid({
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   stickyDates: Set<string>;
-  calendarNotes: StickyNote[];
   weekdaysShort: string[];
   isPaintMode: boolean;
   isDeleteMode: boolean;
@@ -1623,11 +1618,6 @@ function MonthGrid({
                   onLeaveShift={onLeaveShift}
                   compact
                 />
-              )}
-              {calendarNotes.some(n => n.note_date === cell.ymd) && (
-                <div className="relative z-0 shrink-0 max-h-[38%] min-h-[18px] overflow-hidden rounded-b bg-amber-100 text-amber-950 text-[9px] sm:text-[11px] leading-tight px-1 py-0.5" title={calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' | ')}>
-                  <div className="line-clamp-3 whitespace-pre-line break-words">📝 {calendarNotes.filter(n => n.note_date === cell.ymd).map(n => n.content).join(' · ')}</div>
-                </div>
               )}
             </div>
           );
