@@ -918,7 +918,7 @@ export default function RosterCalendarPage() {
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.4</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.5</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{userIcon(me.avatar_icon)} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
@@ -1182,7 +1182,7 @@ export default function RosterCalendarPage() {
       )}
       {showProfileEditor && (
         <div className="fixed inset-0 z-[70] bg-slate-900/50 flex items-center justify-center p-3" onClick={() => setShowProfileEditor(false)}>
-          <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-2xl p-5 shadow-xl space-y-4">
+          <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto overflow-x-hidden bg-white rounded-2xl p-3 sm:p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between"><h2 className="text-lg font-bold">👤 {ui('My profile')}</h2><button type="button" aria-label={ui('Close profile')} onClick={() => setShowProfileEditor(false)}>✕</button></div>
             <label className="block text-sm font-medium">{ui('Display name')}
               <input required maxLength={60} value={profileName} onChange={e => setProfileName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
