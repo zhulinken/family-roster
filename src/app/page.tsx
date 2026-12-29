@@ -918,7 +918,7 @@ export default function RosterCalendarPage() {
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.5</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.6</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{userIcon(me.avatar_icon)} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
@@ -1182,7 +1182,7 @@ export default function RosterCalendarPage() {
       )}
       {showProfileEditor && (
         <div className="fixed inset-0 z-[70] bg-slate-900/50 flex items-center justify-center p-3" onClick={() => setShowProfileEditor(false)}>
-          <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto overflow-x-hidden bg-white rounded-2xl p-3 sm:p-5 shadow-xl space-y-4">
+          <form onSubmit={saveMyProfile} onClick={e => e.stopPropagation()} className="w-full min-w-0 max-w-md max-h-[90dvh] overflow-y-auto overflow-x-clip bg-white rounded-2xl p-3 sm:p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between"><h2 className="text-lg font-bold">👤 {ui('My profile')}</h2><button type="button" aria-label={ui('Close profile')} onClick={() => setShowProfileEditor(false)}>✕</button></div>
             <label className="block text-sm font-medium">{ui('Display name')}
               <input required maxLength={60} value={profileName} onChange={e => setProfileName(e.target.value)} className="block mt-1 w-full border rounded-lg p-2" />
@@ -1192,7 +1192,7 @@ export default function RosterCalendarPage() {
             </label>
             <div className="space-y-1"><div className="text-sm font-medium">{ui('My colour')}</div><ColorStudio value={profileColor} onChange={setProfileColor} lang={lang} /></div>
             <div className="rounded-lg border p-2 space-y-2"><label className="block text-sm font-semibold">{lang==='zh'?'界面主题颜色':lang==='ja'?'画面テーマ色':'Interface theme colour'}</label><div className="flex flex-wrap gap-2">{(['default','user','custom'] as const).map(mode=><label key={mode} className="flex gap-1 items-center text-xs"><input type="radio" checked={uiThemeMode===mode} onChange={()=>setUiThemeMode(mode)} />{mode==='default'?(lang==='zh'?'默认':lang==='ja'?'標準':'Default'):mode==='user'?(lang==='zh'?'用户颜色':lang==='ja'?'ユーザー色':'My colour'):(lang==='zh'?'自定义':lang==='ja'?'カスタム':'Custom')}</label>)}</div>{uiThemeMode==='custom'&&<input type="color" aria-label="Theme colour" value={uiThemeCustom} onChange={e=>setUiThemeCustom(e.target.value)} />}<button type="button" onClick={()=>setShowProfileEditor(false)} className="rounded-lg px-3 py-2 text-xs font-semibold text-white" style={{backgroundColor:safeAccent}}>{lang==='zh'?'应用主题并关闭':lang==='ja'?'テーマを適用して閉じる':'Apply theme and close'}</button><p className="text-[11px] text-slate-500">{lang==='zh'?'主题设置自动保存，无需保存个人资料。':lang==='ja'?'テーマ設定は自動保存されます。':'Theme changes save automatically, independently of profile changes.'}</p></div>
-            <fieldset><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
+            <fieldset className="min-w-0 w-full max-w-full overflow-hidden"><legend className="text-sm font-medium mb-2">{ui('My icon')}</legend>
               <FacePicker value={profileIcon} onChange={setProfileIcon} />
             </fieldset>
             <div className="border-t pt-3 space-y-2"><p className="font-semibold text-sm">{ui('Change password (optional)')}</p>
