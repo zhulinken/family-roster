@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { FacePicker, ColorStudio } from '@/components/RosterDesign';
 import { supabase } from '@/lib/supabase';
 
 type RolePreset = 'read_only' | 'roster_user' | 'admin';
@@ -11,6 +12,8 @@ type Profile = {
   id: string;
   username: string;
   display_name: string;
+  display_name_zh?: string | null;
+  avatar_icon?: string | null;
   role: RolePreset;
   can_manage_own_shifts: boolean;
   can_manage_all_shifts: boolean;
@@ -31,6 +34,13 @@ export default function AdminPage() {
 
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [chineseName, setChineseName] = useState('');
+  const [avatarIcon, setAvatarIcon] = useState('👤');
+  const [editingIdentity, setEditingIdentity] = useState<string | null>(null);
+  const [identityName, setIdentityName] = useState('');
+  const [identityChinese, setIdentityChinese] = useState('');
+  const [identityIcon, setIdentityIcon] = useState('👤');
+  const [identityColor, setIdentityColor] = useState('#78916D');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<RolePreset>('roster_user');
   const [canOwn, setCanOwn] = useState(true);
@@ -79,6 +89,8 @@ export default function AdminPage() {
         username,
         password,
         display_name: displayName,
+        display_name_zh: chineseName.trim() || null,
+        avatar_icon: avatarIcon,
         role,
         can_manage_own_shifts: canOwn,
         can_manage_all_shifts: canAll,
@@ -91,6 +103,8 @@ export default function AdminPage() {
 
     setUsername('');
     setDisplayName('');
+    setChineseName('');
+    setAvatarIcon('👤');
     setPassword('');
     setMsg('User created successfully.');
     loadData();
@@ -165,6 +179,7 @@ export default function AdminPage() {
             onChange={(e) => setDisplayName(e.target.value)}
             className="border rounded-lg p-2 text-sm"
           />
+          <input placeholder="Chinese display name (中文名称)" maxLength={60} value={chineseName} onChange={e => setChineseName(e.target.value)} className="border rounded-lg p-2 text-sm" />
           <input
             type="password"
             placeholder="Password (min 6 chars)"
@@ -184,15 +199,11 @@ export default function AdminPage() {
               <option value="roster_user">2. Own Roster Manager</option>
               <option value="admin">3. Admin</option>
             </select>
-            <input
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              className="h-9 w-11 border rounded-lg cursor-pointer"
-            />
+            <span className="text-xs font-semibold" style={{color}}>●</span>
           </div>
         </div>
 
+        <div className="space-y-3"><div className="text-sm font-semibold">Choose avatar</div><FacePicker value={avatarIcon} onChange={setAvatarIcon} /><ColorStudio value={color} onChange={setColor} /></div>
         <div className="bg-slate-50 p-3 rounded-lg space-y-2 text-xs">
           <p className="font-semibold text-slate-600">Custom Privileges:</p>
           <label className="flex items-center gap-2">
@@ -221,14 +232,10 @@ export default function AdminPage() {
             <div key={p.id} className="pt-4 first:pt-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={p.color}
-                    onChange={(e) => updateUserPrivileges({ ...p, color: e.target.value })}
-                    className="w-5 h-5 rounded cursor-pointer border-0"
-                  />
+                  <button type="button" title="Edit identity, avatar and colour" onClick={() => { setEditingIdentity(p.id); setIdentityName(p.display_name); setIdentityChinese(p.display_name_zh || ''); setIdentityIcon(p.avatar_icon || '👤'); setIdentityColor(p.color); }} className="flex items-center gap-1 rounded-lg border p-1.5"><span className="text-xl">{p.avatar_icon || '👤'}</span><span className="h-4 w-4 rounded-full" style={{backgroundColor:p.color}} />✎</button>
                   <div>
                     <p className="font-medium text-sm">{p.display_name}</p>
+                    {p.display_name_zh && <p className="text-xs text-slate-600">{p.display_name_zh}</p>}
                     <p className="text-xs text-slate-500">@{p.username}</p>
                   </div>
                 </div>
@@ -297,6 +304,16 @@ export default function AdminPage() {
           ))}
         </div>
       </div>
+      {editingIdentity && <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-3" onClick={()=>setEditingIdentity(null)}>
+        <form onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();const p=profiles.find(x=>x.id===editingIdentity);if(!p)return;await updateUserPrivileges({...p,display_name:identityName,display_name_zh:identityChinese.trim()||null,avatar_icon:identityIcon,color:identityColor});setEditingIdentity(null);}} className="bg-white rounded-2xl p-5 w-full max-w-lg max-h-[90dvh] overflow-y-auto space-y-3">
+          <h2 className="font-bold text-lg">Edit user identity</h2>
+          <label className="block text-sm">English display name<input required maxLength={60} className="block w-full border rounded-lg p-2" value={identityName} onChange={e=>setIdentityName(e.target.value)}/></label>
+          <label className="block text-sm">Chinese display name<input maxLength={60} className="block w-full border rounded-lg p-2" value={identityChinese} onChange={e=>setIdentityChinese(e.target.value)}/></label>
+          <FacePicker value={identityIcon} onChange={setIdentityIcon}/>
+          <ColorStudio value={identityColor} onChange={setIdentityColor}/>
+          <div className="flex gap-2"><button type="button" onClick={()=>setEditingIdentity(null)} className="flex-1 rounded-lg border p-2">Cancel</button><button type="submit" className="flex-1 rounded-lg bg-blue-600 text-white p-2">Save identity</button></div>
+        </form>
+      </div>}
     </div>
   );
 }
