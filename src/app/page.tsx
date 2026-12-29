@@ -39,7 +39,7 @@ type RosterEntry = {
 };
 
 type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; profiles?: Profile };
-type ViewMode = 'month' | 'week' | 'day' | 'year';
+type ViewMode = 'month' | 'fortnight' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
 const TRANSLATIONS: Record<
@@ -119,7 +119,7 @@ const TRANSLATIONS: Record<
     allDayText: 'All Day',
     todayBtn: 'Today',
     showAllBtn: 'All',
-    views: { month: 'M', week: 'W', day: 'D', year: 'Y' },
+    views: { month: 'Monthly', fortnight: 'Fortnightly', week: 'Weekly', day: 'Daily', year: 'Yearly' },
     weekdaysShort: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
     scheduleFor: 'Schedule for',
     noShiftsDay: 'No shifts rostered on this day.',
@@ -163,7 +163,7 @@ const TRANSLATIONS: Record<
     allDayText: '全天',
     todayBtn: '今',
     showAllBtn: '全部',
-    views: { month: '月', week: '周', day: '日', year: '年' },
+    views: { month: '月视图', fortnight: '双周视图', week: '周视图', day: '日视图', year: '年视图' },
     weekdaysShort: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
     scheduleFor: '排班详情：',
     noShiftsDay: '当天暂无排班。',
@@ -207,7 +207,7 @@ const TRANSLATIONS: Record<
     allDayText: '終日',
     todayBtn: '今日',
     showAllBtn: '全員',
-    views: { month: '月', week: '週', day: '日', year: '年' },
+    views: { month: '月間', fortnight: '2週間', week: '週間', day: '日間', year: '年間' },
     weekdaysShort: ['月', '火', '水', '木', '金', '土', '日'],
     scheduleFor: 'スケジュール：',
     noShiftsDay: 'この日のシフトはありません。',
@@ -740,6 +740,8 @@ export default function RosterCalendarPage() {
       // Avoid skipping short months when navigating from the 29th, 30th or 31st.
       d.setDate(1);
       d.setMonth(d.getMonth() + dir);
+    } else if (viewMode === 'fortnight') {
+      d.setDate(d.getDate() + dir * 14);
     } else if (viewMode === 'week') {
       d.setDate(d.getDate() + dir * 7);
     } else if (viewMode === 'day') {
@@ -903,11 +905,11 @@ export default function RosterCalendarPage() {
               <span className="text-xl sm:text-2xl font-extrabold text-blue-800 truncate">
                 {viewMode === 'year' ? cursorDate.getFullYear() : viewMode === 'day'
                   ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(t.locale, { day: 'numeric', month: 'short' })
-                  : cursorDate.toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })}
+                  : cursorDate.toLocaleDateString(t.locale, { month: 'long', year: 'numeric' })}
               </span>
             </div>
             <div className="hidden sm:flex ml-auto rounded-xl bg-slate-100 p-1 gap-1">
-              {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
+              {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => (
                 <button type="button" key={mode} onClick={() => setViewMode(mode)}
                   className={`min-h-9 px-4 rounded-lg text-xs font-bold ${viewMode === mode ? 'bg-white shadow text-blue-700' : 'text-slate-600'}`}>
                   {t.views[mode]}
@@ -917,9 +919,10 @@ export default function RosterCalendarPage() {
             {/* Mobile: compact selected value, full labels in native option list */}
             <div className="sm:hidden relative ml-auto shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
               <span aria-hidden="true" className="text-sm font-bold text-slate-800 pointer-events-none">{viewMode.charAt(0).toUpperCase()}<span className="text-[9px] ml-0.5">▾</span></span>
-              <select aria-label="Calendar view" value={viewMode} onChange={(e) => setViewMode(e.target.value as ViewMode)}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                {(['month', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
+              <div className="sm:hidden relative ml-auto shrink-0 h-10 w-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center">
+              <span aria-hidden="true" className="text-sm font-bold pointer-events-none">{viewMode === 'fortnight' ? 'F' : viewMode.charAt(0).toUpperCase()} ▾</span>
+              <select aria-label="Calendar view" value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                {(['month', 'fortnight', 'week', 'day', 'year'] as ViewMode[]).map(mode => <option key={mode} value={mode}>{t.views[mode]}</option>)}
               </select>
             </div>
             <button type="button" onClick={() => stepDate(1)} aria-label="Next period" className="h-10 w-10 rounded-xl bg-slate-100 text-lg font-bold">›</button>
@@ -955,9 +958,10 @@ export default function RosterCalendarPage() {
             />
           )}
 
-          {viewMode === 'week' && (
+          {(viewMode === 'week' || viewMode === 'fortnight') && (
             <WeekGrid
               cursorDate={cursorDate}
+              daysCount={viewMode === 'fortnight' ? 14 : 7}
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               locale={t.locale}
@@ -1230,6 +1234,7 @@ export default function RosterCalendarPage() {
                       {entry.notes ? ` • ${tr(entry.notes)}` : ''}
                     </div>
                   </div>
+                  {canEditUserRoster(entry.user_id) && <button type="button" onClick={() => openShiftEditor(entry)} className="bg-white/25 px-2 py-1 rounded-lg text-xs">✎ Notes / stamp</button>}
                   {canEditUserRoster(entry.user_id) && (
                     <button
                       onClick={() => handleRemoveEntry(entry.id)}
@@ -1633,6 +1638,7 @@ function MonthGrid({
 
 function WeekGrid({
   cursorDate,
+  daysCount = 7,
   selectedDate,
   entriesByDate,
   locale,
@@ -1647,6 +1653,7 @@ function WeekGrid({
   onLeaveShift,
 }: {
   cursorDate: Date;
+  daysCount?: number;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
@@ -1663,7 +1670,7 @@ function WeekGrid({
   const startOfWeek = new Date(cursorDate);
   startOfWeek.setDate(cursorDate.getDate() - ((cursorDate.getDay() + 6) % 7));
 
-  const days = Array.from({ length: 7 }, (_, i) => {
+  const days = Array.from({ length: daysCount }, (_, i) => {
     const d = new Date(startOfWeek);
     d.setDate(startOfWeek.getDate() + i);
     return d;
