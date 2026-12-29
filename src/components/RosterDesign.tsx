@@ -17,6 +17,7 @@ const THEMES: Record<string,string[]> = {
   'Sakura Pastel':['#EDAFB8','#F7E1D7','#DEDBD2','#B0C4B1','#4A5759','#F8E8EE','#FDCEDF','#F2BED1'],
   'Coastal Calm':['#7D9D9C','#576F72','#F0EBE3','#E4DCCF','#A8B0AC','#66757A','#33454C','#BFD5ED'],
   'Warm Minimalism':['#F5F1E9','#DCD2BE','#C08A63','#7C8B6D','#3D3A2C','#F4F1EC','#A8998A','#EADFCD'],
+  'Autumn Foliage':['#8B3A2B','#B65D3B','#D98C42','#E5B45B','#7C6A3A','#556B2F','#A75B48','#E8D5AD'],
   'Soft Lavender':['#EDE7F6','#D1C4E9','#9575CD','#F3E5F5','#B39DDB','#AC87C5','#756AB6','#FFE5E5']
 };
 function hexToRgb(hex:string){const h=hex.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
@@ -28,7 +29,7 @@ export function FacePicker({value,onChange}:{value:string;onChange:(v:string)=>v
 }
 const LABELS: Record<string,[string,string,string]> = {
  '素雅 · Subtle':['Subtle','素雅','上品'], '自然 · Nature':['Nature','自然','自然'], '高雅 · Elegant':['Elegant','高雅','エレガント'], '韩系 · Korean':['Korean','韩系','韓国風'], "Arc'teryx inspired":["Outdoor inspired","户外风格","アウトドア風"], '乐高 · Playful':['Playful','乐高风格','ポップ'],
- 'Botanical Sage':['Botanical Sage','鼠尾草绿','セージグリーン'], 'Desert Earth':['Desert Earth','沙漠大地','砂漠の大地'], 'Sakura Pastel':['Sakura Pastel','樱花粉彩','桜パステル'], 'Coastal Calm':['Coastal Calm','海岸静谧','海辺の静けさ'], 'Warm Minimalism':['Warm Minimalism','暖调极简','温かなミニマル'], 'Soft Lavender':['Soft Lavender','柔和薰衣草','ラベンダー']
+ 'Botanical Sage':['Botanical Sage','鼠尾草绿','セージグリーン'], 'Desert Earth':['Desert Earth','沙漠大地','砂漠の大地'], 'Sakura Pastel':['Sakura Pastel','樱花粉彩','桜パステル'], 'Coastal Calm':['Coastal Calm','海岸静谧','海辺の静けさ'], 'Warm Minimalism':['Warm Minimalism','暖调极简','温かなミニマル'], 'Soft Lavender':['Soft Lavender','柔和薰衣草','ラベンダー'], 'Autumn Foliage':['Autumn Foliage','秋日红叶','秋の紅葉']
 };
 export function ColorStudio({value,onChange,lang='en'}:{value:string;onChange:(v:string)=>void;lang?:'en'|'zh'|'ja'}){
  const [theme,setTheme]=useState(Object.keys(THEMES)[0]);
