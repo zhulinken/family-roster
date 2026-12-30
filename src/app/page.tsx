@@ -329,6 +329,11 @@ export default function RosterCalendarPage() {
   const [visibleUserIds, setVisibleUserIds] = useState<string[]>([]);
   const [showPeopleFilter, setShowPeopleFilter] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    setIsIOS(/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  }, []);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [profileName, setProfileName] = useState('');
   const [profileChineseName, setProfileChineseName] = useState('');
@@ -918,7 +923,7 @@ export default function RosterCalendarPage() {
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.6</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.7</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{userIcon(me.avatar_icon)} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
@@ -1129,7 +1134,8 @@ export default function RosterCalendarPage() {
         </div>
       </main>
         {canCreateShiftTypes && (
-          <section aria-label={ui('Choose a shift to place')} className="w-full border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(15,23,42,0.06)] px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <section aria-label={ui('Choose a shift to place')} className="w-full border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(15,23,42,0.06)] px-2 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            style={isIOS ? { paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)', paddingTop: '12px' } : undefined}>
             <div className="flex items-center gap-2 min-w-0 max-w-none mx-auto">
               <span className="shrink-0 text-[11px] font-bold text-slate-500">▦</span>
               <div role="group" aria-label={ui('Swipe to choose a shift')} className="min-w-0 flex-1 flex items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap touch-pan-x overscroll-x-contain [&::-webkit-scrollbar]:hidden"
@@ -1142,7 +1148,7 @@ export default function RosterCalendarPage() {
                       title={`${owner?.display_name || ''}: ${st.name}`}
                       onClick={() => { setIsDeleteMode(false); setActiveShiftTypeId(chosen ? null : st.id); }}
                       style={{ backgroundColor: st.color }}
-                      className={`shrink-0 min-h-9 rounded-lg px-3 py-1 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
+                      className={`shrink-0 min-h-9 ${isIOS ? 'min-h-11 py-2' : 'py-1'} rounded-lg px-3 text-white text-xs font-extrabold shadow-sm border-2 transition active:scale-95 ${chosen ? 'border-slate-900 ring-2 ring-blue-400 ring-offset-1' : 'border-transparent opacity-90'}`}>
                       {me?.can_manage_all_shifts ? `${owner?.display_name || ''} · ` : ''}{st.short_code} {chosen ? '✓' : ''}
                     </button>
                   );
