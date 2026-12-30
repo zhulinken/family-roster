@@ -330,8 +330,13 @@ export default function RosterCalendarPage() {
   const [showPeopleFilter, setShowPeopleFilter] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isIPadSafari, setIsIPadSafari] = useState(false);
   useEffect(() => {
-    setIsIOS(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    const ua = navigator.userAgent;
+    const ipad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    setIsIOS(/iPhone|iPad|iPod/.test(ua) || ipad);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & {standalone?: boolean}).standalone === true;
+    setIsIPadSafari(ipad && !standalone);
   }, []);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [profileName, setProfileName] = useState('');
@@ -916,13 +921,13 @@ export default function RosterCalendarPage() {
 
   return (
     <div className="roster-theme h-[100dvh] min-h-0 flex flex-col bg-white overflow-hidden select-none" style={{'--roster-accent':safeAccent} as React.CSSProperties}>
-      <header className="bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm" style={{borderBottomColor:safeAccent, ...(isIOS ? {paddingTop:'calc(env(safe-area-inset-top, 0px) + 8px)'} : {})}}>
+      <header className="relative z-20 bg-white border-b border-slate-200 shrink-0 px-3 sm:px-6 py-2 sm:py-3 shadow-sm" style={{borderBottomColor:safeAccent, ...(isIOS ? {paddingTop: isIPadSafari ? 'calc(env(safe-area-inset-top, 0px) + 56px)' : 'calc(env(safe-area-inset-top, 0px) + 8px)'} : {})}}>
         <div className="w-full mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.8</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.4.9</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{userIcon(me.avatar_icon)} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
