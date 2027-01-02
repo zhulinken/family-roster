@@ -35,11 +35,21 @@ const nthWeekdayOfMonth = (year: number, month: number, weekday: number, occurre
   return new Date(year, month, 1 + offset + (occurrence - 1) * 7);
 };
 
-export function getQueenslandPublicHolidays(year: number): Record<string, string[]> {
-  const holidays: Record<string, string[]> = {};
+export type CalendarHoliday = { name: string; icon: '🎉' | '🏮' };
+
+type HolidayMap = Record<string, CalendarHoliday[]>;
+
+const CHINESE_HOLIDAY_ICON = '🏮';
+const chineseCalendarFormatter = new Intl.DateTimeFormat('en-u-ca-chinese-nu-latn', {
+  month: 'numeric',
+  day: 'numeric',
+});
+
+export function getQueenslandPublicHolidays(year: number): HolidayMap {
+  const holidays: HolidayMap = {};
   const addHoliday = (date: Date, name: string) => {
     const key = toYMD(date);
-    holidays[key] = [...(holidays[key] || []), name];
+    holidays[key] = [...(holidays[key] || []), { name, icon: '🎉' }];
   };
   const addFixedHoliday = (month: number, day: number, name: string, substitute = true) => {
     const date = new Date(year, month - 1, day);
@@ -74,6 +84,51 @@ export function getQueenslandPublicHolidays(year: number): Record<string, string
   if (boxingDay.getDay() === 0 || boxingDay.getDay() === 6) {
     addHoliday(addDays(boxingDay, 2), 'Boxing Day (additional public holiday)');
   }
+
+  return holidays;
+}
+
+export function getChineseTraditionalFestivals(year: number): HolidayMap {
+  const holidays: HolidayMap = {};
+  const addHoliday = (date: Date, name: string) => {
+    const key = toYMD(date);
+    holidays[key] = [...(holidays[key] || []), { name, icon: CHINESE_HOLIDAY_ICON }];
+  };
+  const lunarDate = (date: Date) => {
+    const parts = chineseCalendarFormatter.formatToParts(date);
+    const month = parts.find(part => part.type === 'month')?.value;
+    const day = parts.find(part => part.type === 'day')?.value;
+    return {
+      month: month ? Number.parseInt(month, 10) : Number.NaN,
+      day: day ? Number.parseInt(day, 10) : Number.NaN,
+    };
+  };
+
+  const lunarNewYearEve = new Set<string>();
+  for (let month = 0; month < 12; month += 1) {
+    for (let day = 1; day <= new Date(year, month + 1, 0).getDate(); day += 1) {
+      const date = new Date(year, month, day, 12);
+      const key = toYMD(date);
+      const lunar = lunarDate(date);
+      if (lunar.month === 1 && lunar.day === 1) addHoliday(date, 'Lunar New Year');
+      if (lunar.month === 1 && lunar.day === 15) addHoliday(date, 'Lantern Festival');
+      if (lunar.month === 5 && lunar.day === 5) addHoliday(date, 'Dragon Boat Festival');
+      if (lunar.month === 8 && lunar.day === 15) addHoliday(date, 'Mid-Autumn Festival');
+      if (lunar.month === 12) {
+        const nextLunar = lunarDate(new Date(year, month, day + 1, 12));
+        if (nextLunar.month === 1 && nextLunar.day === 1) lunarNewYearEve.add(key);
+      }
+    }
+  }
+
+  lunarNewYearEve.forEach(date => {
+    addHoliday(new Date(`${date}T12:00:00`), "Lunar New Year's Eve");
+  });
+
+  const yearWithinCentury = year % 100;
+  const qingmingDay = Math.floor(yearWithinCentury * 0.2422 + 4.81) - Math.floor(yearWithinCentury / 4);
+  addHoliday(new Date(year, 3, qingmingDay, 12), 'Qingming Festival');
+  addHoliday(new Date(year, 9, 1, 12), 'National Day');
 
   return holidays;
 }
