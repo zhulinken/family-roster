@@ -73,6 +73,7 @@ export function getQueenslandPublicHolidays(year: number): HolidayMap {
   addHoliday(nthWeekdayOfMonth(year, 4, 1, 1), 'Labour Day');
   addHoliday(nthWeekdayOfMonth(year, 9, 1, 1), "King's Birthday");
   addHoliday(nthWeekdayOfMonth(year, 7, 3, 2), 'Brisbane Ekka Show Day');
+  if (year === 2027) addHoliday(new Date(2027, 7, 6), 'City of Moreton Bay Show Holiday');
 
   const christmas = new Date(year, 11, 25);
   addHoliday(christmas, 'Christmas Day');

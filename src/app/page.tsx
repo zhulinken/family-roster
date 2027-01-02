@@ -7,7 +7,7 @@ import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from
 import { supabase } from '@/lib/supabase';
 import { getChineseTraditionalFestivals, getQueenslandPublicHolidays, type CalendarHoliday } from '@/lib/publicHolidays';
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 
 type Profile = {
   id: string;
@@ -1769,7 +1769,7 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
               {holidays.length > 0 && (
-                <div className="absolute top-0.5 right-0.5 z-10 flex gap-0.5 text-[10px] sm:text-xs leading-none">
+                <div className="absolute top-0.5 left-6 sm:left-7 z-20 flex gap-0.5 rounded-full bg-white/90 px-0.5 py-0.5 text-[10px] sm:text-xs leading-none shadow-sm">
                   {holidays.map(holiday => (
                     <span key={holiday.name} aria-label={holiday.name} title={holiday.name}>{holiday.icon}</span>
                   ))}
@@ -1777,7 +1777,7 @@ function MonthGrid({
               )}
 
               {hiddenNotes.some(n=>n.note_date===cell.ymd) && <span onMouseEnter={e=>onNoteHover(hiddenNotes.filter(n=>n.note_date===cell.ymd),e.clientX,e.clientY)} onMouseMove={e=>onNoteHover(hiddenNotes.filter(n=>n.note_date===cell.ymd),e.clientX,e.clientY)} onMouseLeave={onNoteLeave} onClick={e=>{if(typeof window!=='undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches){e.stopPropagation();onNoteTap(cell.ymd);}}} aria-label={ui('Date has sticky notes')} title={ui('Sticky notes')} className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl cursor-help">📝</span>}
-              {(hasShifts || calendarNotes.some(n => n.note_date === cell.ymd)) && <div className={`flex-1 min-h-0 flex flex-col overflow-hidden rounded-md bg-slate-50/80 ${holidays.length > 0 ? 'pt-6' : ''}`} style={{boxShadow:'inset 0 0 0 1px rgba(100,116,139,.12)'}}>
+              {(hasShifts || calendarNotes.some(n => n.note_date === cell.ymd)) && <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-md bg-slate-50/80" style={{boxShadow:'inset 0 0 0 1px rgba(100,116,139,.12)'}}>
               {hasShifts && (
                 <DayShiftBands
                   entries={dayEntries}
