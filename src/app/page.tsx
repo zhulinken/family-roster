@@ -7,7 +7,7 @@ import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from
 import { supabase } from '@/lib/supabase';
 import { getChineseTraditionalFestivals, getQueenslandPublicHolidays, type CalendarHoliday } from '@/lib/publicHolidays';
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 
 type Profile = {
   id: string;
