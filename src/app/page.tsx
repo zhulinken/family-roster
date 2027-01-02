@@ -7,7 +7,7 @@ import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from
 import { supabase } from '@/lib/supabase';
 import { getChineseTraditionalFestivals, getQueenslandPublicHolidays, type CalendarHoliday } from '@/lib/publicHolidays';
 
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.10.0';
 
 type Profile = {
   id: string;
@@ -44,6 +44,7 @@ type RosterEntry = {
 };
 
 type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; show_on_calendar?: boolean; profiles?: Profile };
+type FamilyBirthday = { id: string; name: string; birth_month: number; birth_day: number };
 type ViewMode = 'month' | 'fortnight' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
@@ -298,6 +299,8 @@ export default function RosterCalendarPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [shiftTypes, setShiftTypes] = useState<ShiftType[]>([]);
   const [entries, setEntries] = useState<RosterEntry[]>([]);
+  const [familyBirthdays, setFamilyBirthdays] = useState<FamilyBirthday[]>([]);
+  const [birthdayLoadError, setBirthdayLoadError] = useState('');
   const [stickyNotes, setStickyNotes] = useState<StickyNote[]>([]);
   const [showOthersNotes, setShowOthersNotes] = useState(true);
   const [uiThemeMode, setUiThemeMode] = useState<'default'|'user'|'custom'>('user');
@@ -332,8 +335,16 @@ export default function RosterCalendarPage() {
         }
       }
     }
+    for (const birthday of familyBirthdays) {
+      for (const year of [calendarYear - 1, calendarYear, calendarYear + 1]) {
+        const date = new Date(year, birthday.birth_month - 1, birthday.birth_day, 12);
+        if (date.getMonth() !== birthday.birth_month - 1 || date.getDate() !== birthday.birth_day) continue;
+        const dateKey = toYMD(date);
+        all[dateKey] = [...(all[dateKey] || []), { name: `${birthday.name}'s Birthday`, icon: '🎂' }];
+      }
+    }
     return all;
-  }, [calendarYear]);
+  }, [calendarYear, familyBirthdays]);
   const [showDayModal, setShowDayModal] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [showMobileViewPicker, setShowMobileViewPicker] = useState(false);
@@ -466,11 +477,12 @@ export default function RosterCalendarPage() {
   }, [lang, profiles, shiftTypes, entries, dynamicDict]);
 
   const loadAll = async (initializeUsers = false) => {
-    const [{ data: pData }, { data: stData }, { data: reData }, { data: stickyData, error: stickyFetchError }] = await Promise.all([
+    const [{ data: pData }, { data: stData }, { data: reData }, { data: stickyData, error: stickyFetchError }, { data: birthdayData, error: birthdayFetchError }] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('shift_types').select('*').order('created_at'),
       supabase.from('roster_entries').select('*, shift_types(*), profiles(*)').order('created_at'),
       supabase.from('date_sticky_notes').select('*').order('created_at'),
+      supabase.from('family_birthdays').select('id, name, birth_month, birth_day').order('birth_month').order('birth_day'),
     ]);
     if (pData) {
       setProfiles(pData);
@@ -484,6 +496,8 @@ export default function RosterCalendarPage() {
     }
     if (stData) setShiftTypes(stData);
     if (reData) setEntries(reData);
+    setBirthdayLoadError(birthdayFetchError ? 'Family birthdays could not be loaded: ' + birthdayFetchError.message : '');
+    if (birthdayData) setFamilyBirthdays(birthdayData);
     setStickyLoadError(stickyFetchError ? 'Sticky notes could not be loaded: ' + stickyFetchError.message : '');
     if (stickyData) setStickyNotes(stickyData.map((n: StickyNote) => ({...n, profiles: pData?.find((p: Profile) => p.id === n.user_id)})));
   };
@@ -527,6 +541,7 @@ export default function RosterCalendarPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shift_types' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'roster_entries' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'date_sticky_notes' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'family_birthdays' }, scheduleRefresh)
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           setRealtimeStatus('connected');
@@ -999,6 +1014,7 @@ export default function RosterCalendarPage() {
         </div>}
       </header>
       <main className="flex-1 flex flex-col min-h-0 max-w-none w-full mx-auto px-0 sm:px-1 py-0.5 gap-0.5">
+        {birthdayLoadError && <p role="alert" className="shrink-0 rounded-lg bg-red-50 px-3 py-1 text-xs text-red-700">{birthdayLoadError}</p>}
         <section className="bg-white border-b border-slate-200 px-1 sm:px-2 py-1 shrink-0">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0 w-full">
             <div className="flex items-center gap-1 min-w-0 flex-1">

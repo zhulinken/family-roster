@@ -35,7 +35,7 @@ const nthWeekdayOfMonth = (year: number, month: number, weekday: number, occurre
   return new Date(year, month, 1 + offset + (occurrence - 1) * 7);
 };
 
-export type CalendarHoliday = { name: string; icon: '🎉' | '🏮' };
+export type CalendarHoliday = { name: string; icon: '🎉' | '🏮' | '🎂' };
 
 type HolidayMap = Record<string, CalendarHoliday[]>;
 
