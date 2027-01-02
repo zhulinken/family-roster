@@ -7,7 +7,7 @@ import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from
 import { supabase } from '@/lib/supabase';
 import { getChineseTraditionalFestivals, getQueenslandPublicHolidays, type CalendarHoliday } from '@/lib/publicHolidays';
 
-const APP_VERSION = '0.9.1';
+const APP_VERSION = '0.9.2';
 
 type Profile = {
   id: string;
@@ -1769,7 +1769,7 @@ function MonthGrid({
                 {cell.dayNumber}
               </span>
               {holidays.length > 0 && (
-                <div className="absolute top-7 sm:top-8 left-0.5 z-20 flex gap-0.5 rounded-full bg-white/90 px-0.5 py-0.5 text-[9px] sm:text-xs leading-none shadow-sm">
+                <div className={`absolute ${hasShifts ? 'top-7 sm:top-8 left-0.5' : 'top-0.5 right-0.5'} z-20 flex gap-0.5 rounded-full bg-white/90 px-0.5 py-0.5 text-[9px] sm:text-xs leading-none shadow-sm`}>
                   {holidays.map(holiday => (
                     <span key={holiday.name} aria-label={holiday.name} title={holiday.name}>{holiday.icon}</span>
                   ))}
