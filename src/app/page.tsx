@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from '@/components/RosterDesign';
 import { supabase } from '@/lib/supabase';
+import { getQueenslandPublicHolidays } from '@/lib/publicHolidays';
+
+const APP_VERSION = '0.6.0';
 
 type Profile = {
   id: string;
@@ -319,6 +322,12 @@ export default function RosterCalendarPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [cursorDate, setCursorDate] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(new Date()));
+  const calendarYear = cursorDate.getFullYear();
+  const publicHolidays = useMemo(() => ({
+    ...getQueenslandPublicHolidays(calendarYear - 1),
+    ...getQueenslandPublicHolidays(calendarYear),
+    ...getQueenslandPublicHolidays(calendarYear + 1),
+  }), [calendarYear]);
   const [showDayModal, setShowDayModal] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [showMobileViewPicker, setShowMobileViewPicker] = useState(false);
@@ -929,7 +938,7 @@ export default function RosterCalendarPage() {
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden="true" className="shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br text-white shadow-sm flex items-center justify-center text-xl">🗓️</span>
               <div className="min-w-0">
-              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v0.5.1</span></div>
+              <div className="flex items-center gap-2"><h1 className="text-base sm:text-xl font-bold text-slate-900 leading-tight">{t.appTitle}</h1><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">v{APP_VERSION}</span></div>
               <p className="text-[11px] sm:text-xs text-slate-500 truncate">{userIcon(me.avatar_icon)} {personName(me)} · <span title={realtimeStatus === 'connected' ? 'Live updates connected' : 'Realtime connection unavailable'} className={realtimeStatus === 'connected' ? 'text-emerald-600' : 'text-amber-600'}>{realtimeStatus === 'connected' ? '● ' + ui('Live') : '○ ' + ui('Syncing')}</span></p>
               </div>
             </div>
@@ -1034,6 +1043,7 @@ export default function RosterCalendarPage() {
           {viewMode === 'month' && (
             <MonthGrid
               cursorDate={cursorDate}
+              publicHolidays={publicHolidays}
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               stickyDates={stickyDates}
@@ -1059,6 +1069,7 @@ export default function RosterCalendarPage() {
             <WeekGrid
               cursorDate={cursorDate}
               daysCount={viewMode === 'fortnight' ? 14 : 7}
+              publicHolidays={publicHolidays}
               selectedDate={selectedDate}
               entriesByDate={entriesByDate}
               locale={t.locale}
@@ -1084,6 +1095,11 @@ export default function RosterCalendarPage() {
                   month: 'long',
                 })}
               </h3>
+              {publicHolidays[selectedDate]?.map(name => (
+                <p key={name} className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+                  🎉 {name}
+                </p>
+              ))}
               {selectedDayEntries.length === 0 ? (
                 <p className="text-xs text-slate-400 py-8 text-center">{t.noShiftsDay}</p>
               ) : (
@@ -1126,6 +1142,7 @@ export default function RosterCalendarPage() {
             <div className="flex-1 overflow-y-auto p-1">
               <YearGrid
                 year={cursorDate.getFullYear()}
+                publicHolidays={publicHolidays}
                 entriesByDate={entriesByDate}
                 locale={t.locale}
                 onPickDay={(ymd) => {
@@ -1314,6 +1331,9 @@ export default function RosterCalendarPage() {
                     year: 'numeric',
                   })}
                 </h2>
+                {publicHolidays[selectedDate]?.map(name => (
+                  <p key={name} className="mt-1 text-xs font-semibold text-amber-800">🎉 {name}</p>
+                ))}
               </div>
               <button
                 onClick={() => setShowDayModal(false)}
@@ -1625,6 +1645,7 @@ function DayShiftBands({ entries, isDeleteMode, canEditUserRoster, tr,
 
 function MonthGrid({
   cursorDate,
+  publicHolidays,
   selectedDate,
   entriesByDate,
   stickyDates,
@@ -1645,6 +1666,7 @@ function MonthGrid({
   onLeaveShift,
 }: {
   cursorDate: Date;
+  publicHolidays: Record<string, string[]>;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   stickyDates: Set<string>;
@@ -1703,6 +1725,7 @@ function MonthGrid({
           const hasShifts = dayEntries.length > 0;
           const isSelected = cell.ymd === selectedDate;
           const isToday = cell.ymd === todayYMD;
+          const holidayNames = publicHolidays[cell.ymd] || [];
 
           return (
             <div
@@ -1739,6 +1762,15 @@ function MonthGrid({
               >
                 {cell.dayNumber}
               </span>
+              {holidayNames.length > 0 && (
+                <span
+                  aria-label={holidayNames.join(', ')}
+                  title={holidayNames.join(', ')}
+                  className="absolute top-0.5 right-0.5 z-10 text-[10px] sm:text-xs leading-none"
+                >
+                  🎉
+                </span>
+              )}
 
               {hiddenNotes.some(n=>n.note_date===cell.ymd) && <span onMouseEnter={e=>onNoteHover(hiddenNotes.filter(n=>n.note_date===cell.ymd),e.clientX,e.clientY)} onMouseMove={e=>onNoteHover(hiddenNotes.filter(n=>n.note_date===cell.ymd),e.clientX,e.clientY)} onMouseLeave={onNoteLeave} onClick={e=>{if(typeof window!=='undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches){e.stopPropagation();onNoteTap(cell.ymd);}}} aria-label={ui('Date has sticky notes')} title={ui('Sticky notes')} className="absolute bottom-0 right-0 z-20 text-[10px] sm:text-sm bg-amber-100 rounded-tl cursor-help">📝</span>}
               {(hasShifts || calendarNotes.some(n => n.note_date === cell.ymd)) && <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-md bg-slate-50/80" style={{boxShadow:'inset 0 0 0 1px rgba(100,116,139,.12)'}}>
@@ -1772,6 +1804,7 @@ function MonthGrid({
 function WeekGrid({
   cursorDate,
   daysCount = 7,
+  publicHolidays,
   selectedDate,
   entriesByDate,
   locale,
@@ -1787,6 +1820,7 @@ function WeekGrid({
 }: {
   cursorDate: Date;
   daysCount?: number;
+  publicHolidays: Record<string, string[]>;
   selectedDate: string;
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
@@ -1816,6 +1850,7 @@ function WeekGrid({
         const dayEntries = entriesByDate[ymd] || [];
         const hasShifts = dayEntries.length > 0;
         const isSelected = ymd === selectedDate;
+        const holidayNames = publicHolidays[ymd] || [];
 
         return (
           <div
@@ -1836,6 +1871,7 @@ function WeekGrid({
           >
             <div className="text-xs font-bold px-2 py-1 border-b bg-slate-50 text-slate-700 shrink-0">
               {d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric' })} {stickyDates.has(ymd) ? '📝' : ''}
+              {holidayNames.length > 0 && <span className="ml-1" aria-label={holidayNames.join(', ')} title={holidayNames.join(', ')}>🎉</span>}
             </div>
             {hasShifts && (
               <DayShiftBands
@@ -1857,11 +1893,13 @@ function WeekGrid({
 
 function YearGrid({
   year,
+  publicHolidays,
   entriesByDate,
   locale,
   onPickDay,
 }: {
   year: number;
+  publicHolidays: Record<string, string[]>;
   entriesByDate: Record<string, RosterEntry[]>;
   locale: string;
   onPickDay: (ymd: string) => void;
@@ -1893,6 +1931,7 @@ function YearGrid({
             <div className="grid grid-cols-7 gap-0.5 text-[9px] text-center">
               {cells.map((cell) => {
                 const dayEntries = entriesByDate[cell.ymd] || [];
+                const holidayNames = publicHolidays[cell.ymd] || [];
                 const hasShifts = dayEntries.length > 0;
                 const colors = dayEntries.map((e) => e.shift_types?.color || '#3b82f6');
                 const bgStyle: React.CSSProperties =
@@ -1913,7 +1952,9 @@ function YearGrid({
                   <button
                     key={cell.ymd}
                     onClick={() => onPickDay(cell.ymd)}
-                    className={`aspect-square rounded flex items-center justify-center font-medium ${
+                    aria-label={`${cell.ymd}${holidayNames.length > 0 ? `: ${holidayNames.join(', ')}` : ''}`}
+                    title={holidayNames.join(', ') || undefined}
+                    className={`relative aspect-square rounded flex items-center justify-center font-medium ${
                       !hasShifts && !cell.isCurrentMonth ? 'bg-slate-100 text-slate-400' : ''
                     } ${hasShifts && !cell.isCurrentMonth ? 'opacity-65' : ''}`}
                     style={{
@@ -1922,6 +1963,7 @@ function YearGrid({
                     }}
                   >
                     {cell.day}
+                    {holidayNames.length > 0 && <span aria-hidden="true" className="absolute right-0 top-0 leading-none text-[7px]">🎉</span>}
                   </button>
                 );
               })}
