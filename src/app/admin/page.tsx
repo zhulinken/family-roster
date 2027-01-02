@@ -21,13 +21,6 @@ type Profile = {
   color: string;
 };
 
-type FamilyBirthday = {
-  id: string;
-  name: string;
-  birth_month: number;
-  birth_day: number;
-};
-
 const ROLE_PRESETS: Record<RolePreset, { label: string; own: boolean; all: boolean; users: boolean }> = {
   read_only: { label: '1. Read Only User', own: false, all: false, users: false },
   roster_user: { label: '2. Own Roster (Create/Edit/Delete)', own: true, all: false, users: false },
@@ -55,12 +48,6 @@ export default function AdminPage() {
   const [canUsers, setCanUsers] = useState(false);
   const [color, setColor] = useState('#ec4899');
   const [msg, setMsg] = useState('');
-  const [birthdays, setBirthdays] = useState<FamilyBirthday[]>([]);
-  const [birthdayName, setBirthdayName] = useState('');
-  const [birthdayDate, setBirthdayDate] = useState('');
-  const [editingBirthdayId, setEditingBirthdayId] = useState<string | null>(null);
-  const [birthdayBusy, setBirthdayBusy] = useState(false);
-  const [birthdayMessage, setBirthdayMessage] = useState('');
   const router = useRouter();
 
   const loadData = async () => {
@@ -77,17 +64,8 @@ export default function AdminPage() {
 
     if (!me?.can_manage_users) return router.push('/');
 
-    const [{ data }, { data: birthdayData, error: birthdayError }] = await Promise.all([
-      supabase.from('profiles').select('*').order('created_at'),
-      supabase.from('family_birthdays').select('id, name, birth_month, birth_day').order('birth_month').order('birth_day'),
-    ]);
+    const { data } = await supabase.from('profiles').select('*').order('created_at');
     if (data) setProfiles(data);
-    if (birthdayError) {
-      setBirthdayMessage(`Birthday list unavailable: ${birthdayError.message}. Apply supabase-birthdays-migration.sql.`);
-    } else {
-      setBirthdays(birthdayData || []);
-      setBirthdayMessage('');
-    }
   };
 
   useEffect(() => {
@@ -173,48 +151,6 @@ export default function AdminPage() {
     const data = await res.json();
     if (!res.ok) return alert(data.error);
     loadData();
-  };
-
-  const resetBirthdayForm = () => {
-    setBirthdayName('');
-    setBirthdayDate('');
-    setEditingBirthdayId(null);
-  };
-
-  const handleSaveBirthday = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = birthdayName.trim();
-    const [, month, day] = birthdayDate.split('-').map(Number);
-    if (!name || !month || !day) {
-      setBirthdayMessage('Enter a family member name and birthday.');
-      return;
-    }
-
-    setBirthdayBusy(true);
-    setBirthdayMessage('');
-    const result = editingBirthdayId
-      ? await supabase.from('family_birthdays').update({ name, birth_month: month, birth_day: day }).eq('id', editingBirthdayId).select('id').single()
-      : await supabase.from('family_birthdays').insert({ name, birth_month: month, birth_day: day }).select('id').single();
-    if (result.error) {
-      setBirthdayMessage(`Could not save birthday: ${result.error.message}`);
-      setBirthdayBusy(false);
-      return;
-    }
-    resetBirthdayForm();
-    await loadData();
-    setBirthdayMessage(editingBirthdayId ? 'Birthday updated.' : 'Birthday added.');
-    setBirthdayBusy(false);
-  };
-
-  const handleDeleteBirthday = async (birthday: FamilyBirthday) => {
-    if (!confirm(`Delete ${birthday.name}'s birthday?`)) return;
-    const { error } = await supabase.from('family_birthdays').delete().eq('id', birthday.id).select('id').single();
-    if (error) {
-      setBirthdayMessage(`Could not delete birthday: ${error.message}`);
-      return;
-    }
-    setBirthdays(current => current.filter(item => item.id !== birthday.id));
-    setBirthdayMessage('Birthday deleted.');
   };
 
   return (
@@ -368,48 +304,6 @@ export default function AdminPage() {
           ))}
         </div>
       </div>
-      <section className="bg-white p-4 rounded-xl border space-y-4">
-        <div>
-          <h2 className="font-semibold">Family Birthdays</h2>
-          <p className="text-xs text-slate-500 mt-1">Birthdays repeat yearly. Only the month and day are stored; all signed-in family members can see them on the calendar.</p>
-        </div>
-        {birthdayMessage && <p role="status" className={`text-sm ${birthdayMessage.startsWith('Could not') || birthdayMessage.startsWith('Birthday list unavailable') ? 'text-red-700' : 'text-blue-700'}`}>{birthdayMessage}</p>}
-        <form onSubmit={handleSaveBirthday} className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2">
-          <input
-            required
-            maxLength={60}
-            value={birthdayName}
-            onChange={e => setBirthdayName(e.target.value)}
-            placeholder="Family member name"
-            aria-label="Family member name"
-            className="border rounded-lg p-2 text-sm"
-          />
-          <input
-            required
-            type="date"
-            value={birthdayDate}
-            onChange={e => setBirthdayDate(e.target.value)}
-            aria-label="Birthday date"
-            className="border rounded-lg p-2 text-sm"
-          />
-          <button type="submit" disabled={birthdayBusy} className="bg-blue-600 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-medium">
-            {birthdayBusy ? 'Saving…' : editingBirthdayId ? 'Update Birthday' : 'Add Birthday'}
-          </button>
-          {editingBirthdayId && <button type="button" onClick={resetBirthdayForm} className="text-sm underline sm:col-span-3">Cancel edit</button>}
-        </form>
-        <div className="divide-y">
-          {birthdays.map(birthday => (
-            <div key={birthday.id} className="py-2 flex items-center justify-between gap-3 text-sm">
-              <span><span className="mr-1" aria-hidden="true">🎂</span>{birthday.name} <span className="text-slate-500">· {new Date(2000, birthday.birth_month - 1, birthday.birth_day, 12).toLocaleDateString('en-AU', { day: 'numeric', month: 'long' })}</span></span>
-              <span className="flex shrink-0 gap-2">
-                <button type="button" onClick={() => { setEditingBirthdayId(birthday.id); setBirthdayName(birthday.name); setBirthdayDate(`2000-${String(birthday.birth_month).padStart(2, '0')}-${String(birthday.birth_day).padStart(2, '0')}`); setBirthdayMessage(''); }} className="text-blue-700">Edit</button>
-                <button type="button" onClick={() => handleDeleteBirthday(birthday)} className="text-red-600">Delete</button>
-              </span>
-            </div>
-          ))}
-          {birthdays.length === 0 && !birthdayMessage.startsWith('Birthday list unavailable') && <p className="text-sm text-slate-400 py-2">No birthdays added yet.</p>}
-        </div>
-      </section>
       {editingIdentity && <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-3" onClick={()=>setEditingIdentity(null)}>
         <form onClick={e=>e.stopPropagation()} onSubmit={async e=>{e.preventDefault();const p=profiles.find(x=>x.id===editingIdentity);if(!p)return;await updateUserPrivileges({...p,display_name:identityName,display_name_zh:identityChinese.trim()||null,avatar_icon:identityIcon,color:identityColor});setEditingIdentity(null);}} className="bg-white rounded-2xl p-5 w-full max-w-lg max-h-[90dvh] overflow-y-auto space-y-3">
           <h2 className="font-bold text-lg">Edit user identity</h2>

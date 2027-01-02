@@ -7,7 +7,7 @@ import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from
 import { supabase } from '@/lib/supabase';
 import { getChineseTraditionalFestivals, getQueenslandPublicHolidays, type CalendarHoliday } from '@/lib/publicHolidays';
 
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.11.0';
 
 type Profile = {
   id: string;
@@ -995,7 +995,10 @@ export default function RosterCalendarPage() {
               className="min-h-9 rounded-lg border border-slate-200 bg-white px-1.5 text-xs font-semibold">
               <option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option>
             </select>
-            {me.can_manage_users && <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>}
+            {me.can_manage_users && <>
+              <Link href="/admin" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">⚙ {t.usersBtn}</Link>
+              <Link href="/birthdays" className="min-h-9 flex items-center rounded-lg bg-slate-100 px-2.5 text-xs font-semibold">🎂 Birthdays</Link>
+            </>}
             <button type="button" onClick={openProfileEditor} className="min-h-9 rounded-lg bg-indigo-50 text-indigo-800 px-2.5 text-xs font-semibold">👤 {ui('Profile')}</button>
             <button type="button" onClick={handleLogout} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-slate-600">↪ {t.logoutBtn}</button>
           </div>
@@ -1008,7 +1011,10 @@ export default function RosterCalendarPage() {
             className="h-10 px-3 rounded-lg border text-xs font-semibold" style={visibilityStyle}>{me.is_roster_public ? '👁 ' : '🙈 '}{me.is_roster_public ? t.privacyVisibleLabel : t.privacyHiddenLabel}</button>
           <select aria-label="Language" value={lang} onChange={e => handleLanguageChange(e.target.value as Lang)}
             className="h-10 rounded-lg border px-2 text-xs font-semibold" style={{borderColor:safeAccent,color:safeAccent,backgroundColor:"white"}}><option value="en">EN</option><option value="zh">中文</option><option value="ja">日本語</option></select>
-          {me.can_manage_users && <Link href="/admin" className="h-10 flex items-center rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>⚙ {t.usersBtn}</Link>}
+          {me.can_manage_users && <>
+            <Link href="/admin" onClick={() => setShowMobileMenu(false)} className="h-10 flex items-center rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>⚙ {t.usersBtn}</Link>
+            <Link href="/birthdays" onClick={() => setShowMobileMenu(false)} className="h-10 flex items-center rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>🎂 Birthdays</Link>
+          </>}
           <button type="button" onClick={openProfileEditor} className="h-10 rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>👤 {ui('Profile')}</button>
           <button type="button" onClick={handleLogout} className="h-10 rounded-lg px-3 text-xs font-semibold" style={{backgroundColor:"white",color:safeAccent}}>↪ {t.logoutBtn}</button>
         </div>}
