@@ -4,8 +4,34 @@ create table if not exists public.family_birthdays (
   name text not null check (length(btrim(name)) between 1 and 60),
   birth_month smallint not null,
   birth_day smallint not null,
+  is_lunar boolean not null default false,
+  is_leap_month boolean not null default false,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  check (make_date(2000, birth_month, birth_day) is not null)
+  constraint family_birthdays_birth_date_check check (
+    birth_month between 1 and 12
+    and birth_day between 1 and case
+      when is_lunar then 30
+      when birth_month = 2 then 29
+      when birth_month in (4, 6, 9, 11) then 30
+      else 31
+    end
+    and (not is_leap_month or is_lunar)
+  )
+);
+
+alter table public.family_birthdays add column if not exists is_lunar boolean not null default false;
+alter table public.family_birthdays add column if not exists is_leap_month boolean not null default false;
+alter table public.family_birthdays drop constraint if exists family_birthdays_check;
+alter table public.family_birthdays drop constraint if exists family_birthdays_birth_date_check;
+alter table public.family_birthdays add constraint family_birthdays_birth_date_check check (
+  birth_month between 1 and 12
+  and birth_day between 1 and case
+    when is_lunar then 30
+    when birth_month = 2 then 29
+    when birth_month in (4, 6, 9, 11) then 30
+    else 31
+  end
+  and (not is_leap_month or is_lunar)
 );
 
 alter table public.family_birthdays enable row level security;

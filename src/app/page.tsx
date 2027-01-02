@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { FacePicker, ColorStudio, STAMP_OPTIONS, VIEW_ICONS, singleAvatar } from '@/components/RosterDesign';
 import { supabase } from '@/lib/supabase';
 import { getChineseTraditionalFestivals, getQueenslandPublicHolidays, type CalendarHoliday } from '@/lib/publicHolidays';
+import { getGregorianDatesForLunarBirthday } from '@/lib/chineseLunar';
 
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.12.0';
 
 type Profile = {
   id: string;
@@ -44,7 +45,14 @@ type RosterEntry = {
 };
 
 type StickyNote = { id: string; user_id: string; note_date: string; content: string; is_public: boolean; show_on_calendar?: boolean; profiles?: Profile };
-type FamilyBirthday = { id: string; name: string; birth_month: number; birth_day: number };
+type FamilyBirthday = {
+  id: string;
+  name: string;
+  birth_month: number;
+  birth_day: number;
+  is_lunar: boolean;
+  is_leap_month: boolean;
+};
 type ViewMode = 'month' | 'fortnight' | 'week' | 'day' | 'year';
 type Lang = 'en' | 'zh' | 'ja';
 
@@ -337,6 +345,18 @@ export default function RosterCalendarPage() {
     }
     for (const birthday of familyBirthdays) {
       for (const year of [calendarYear - 1, calendarYear, calendarYear + 1]) {
+        if (birthday.is_lunar) {
+          const dateKeys = getGregorianDatesForLunarBirthday(
+            year,
+            birthday.birth_month,
+            birthday.birth_day,
+            birthday.is_leap_month,
+          );
+          for (const dateKey of dateKeys) {
+            all[dateKey] = [...(all[dateKey] || []), { name: `${birthday.name}'s Birthday (Lunar)`, icon: '🎂' }];
+          }
+          continue;
+        }
         const date = new Date(year, birthday.birth_month - 1, birthday.birth_day, 12);
         if (date.getMonth() !== birthday.birth_month - 1 || date.getDate() !== birthday.birth_day) continue;
         const dateKey = toYMD(date);
@@ -482,7 +502,7 @@ export default function RosterCalendarPage() {
       supabase.from('shift_types').select('*').order('created_at'),
       supabase.from('roster_entries').select('*, shift_types(*), profiles(*)').order('created_at'),
       supabase.from('date_sticky_notes').select('*').order('created_at'),
-      supabase.from('family_birthdays').select('id, name, birth_month, birth_day').order('birth_month').order('birth_day'),
+      supabase.from('family_birthdays').select('id, name, birth_month, birth_day, is_lunar, is_leap_month').order('birth_month').order('birth_day'),
     ]);
     if (pData) {
       setProfiles(pData);
